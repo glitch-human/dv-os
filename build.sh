@@ -14,9 +14,9 @@ mkdir -p "$OUT_DIR"
 pacman -Syu --noconfirm archiso
 cp -r /usr/share/archiso/configs/releng "$BUILD_DIR"
 
-# 1. Custom ISO name & FAST ZSTD compression (finishes in ~45 seconds instead of 45 mins)
+# 1. Custom ISO name & clean ZSTD compression
 sed -i 's/iso_name="archlinux"/iso_name="dv-os"/' "$BUILD_DIR/profiledef.sh"
-sed -i "s/'-comp' 'xz'/'-comp' 'zstd'/" "$BUILD_DIR/profiledef.sh"
+sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '3')/" "$BUILD_DIR/profiledef.sh"
 
 # 2. Inject DV OS identity, scripts, tactical map & UI configs
 mkdir -p "$BUILD_DIR/airootfs/etc/dv-os" \
@@ -72,7 +72,7 @@ if [ -f "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
   sed -i 's/initramfs-linux/initramfs-linux-hardened/g' "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux-hardened.preset"
 fi
 
-# 4. Add lean, high-impact packages (keeps ISO ~1.8 GB with DV-MAP, RF/Drone, OSINT & C2 UI)
+# 4. Add verified packages (DV-MAP, RF/Drone, OSINT & C2 UI)
 cat << PKGS >> "$BUILD_DIR/packages.x86_64"
 ufw
 firejail
