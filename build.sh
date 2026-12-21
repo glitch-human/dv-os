@@ -72,11 +72,6 @@ if [ -f "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
   sed -i 's/initramfs-linux/initramfs-linux-hardened/g' "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux-hardened.preset"
 fi
 
-# 4. Attach BlackArch repository cleanly
-curl -sL https://blackarch.org -o /tmp/strap.sh
-chmod +x /tmp/strap.sh
-/tmp/strap.sh || true
-cp /etc/pacman.conf "$BUILD_DIR/pacman.conf"
 
 # 5. Add verified official Arch + BlackArch packages
 cat << PKGS >> "$BUILD_DIR/packages.x86_64"
@@ -103,7 +98,7 @@ perl-image-exiftool
 whois
 bind
 mtr
-theharvester
+python-pipx
 gqrx
 rtl-sdr
 kismet
