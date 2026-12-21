@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+CHOICE=$(printf "%s\n" \
+  "[01] DV-MAP       :: Satellite Position & Bunker/Trench Map" \
+  "[02] QGIS         :: Full Offline Satellite GIS" \
+  "[03] DRONE-GCS    :: QGroundControl UAV & Telemetry Station" \
+  "[04] RF-SPECTRUM  :: GQRX Software-Defined Radio & Kismet" \
+  "[05] DV-OSINT     :: Ethical Recon, Whois & Exiftool" \
+  "[06] NET-AUDIT    :: Nmap & Wireshark Packet Suite" \
+  "[07] OPSEC-CHECK  :: Kernel, Firewall & MAC Verification" \
+  "[08] BROWSER      :: Firejail Sandboxed Firefox" \
+  "[09] TERMINAL     :: Tactical Shell (Kitty)" \
+  "[99] DV-PANIC     :: Cut Network & Wipe Session" \
+  | rofi -dmenu -p "DV-OS // C2 > " -theme-str 'window {width: 560px; border: 1px; border-color: #d97706; background-color: #0c100e;} listview {lines: 10;} * {font: "JetBrainsMono Nerd Font 11"; background-color: #0c100e; text-color: #d4d8d2;} element selected {background-color: #1f2922; text-color: #fbbf24;}')
+
+case "$CHOICE" in
+  *"DV-MAP"*)      chromium --app=file:///opt/dv-sitrep/index.html & ;;
+  *"QGIS"*)        qgis & ;;
+  *"DRONE-GCS"*)   qgroundcontrol & ;;
+  *"RF-SPECTRUM"*) gqrx & ;;
+  *"DV-OSINT"*)    kitty -e dv-osint & ;;
+  *"NET-AUDIT"*)   kitty -e bash -c "wireshark & exec bash" & ;;
+  *"OPSEC-CHECK"*) kitty -e bash -c "dv-check; read -p 'Press Enter...'" & ;;
+  *"BROWSER"*)     firejail firefox & ;;
+  *"TERMINAL"*)    kitty & ;;
+  *"DV-PANIC"*)    dv-panic ;;
+esac

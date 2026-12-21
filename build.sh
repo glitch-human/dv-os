@@ -13,6 +13,7 @@ mkdir -p "$OUT_DIR"
 
 pacman -Syu --noconfirm archiso curl
 cp -r /usr/share/archiso/configs/releng "$BUILD_DIR"
+sed -i "s/iso_name=\"archlinux\"/iso_name=\"dv-os\"/" "$BUILD_DIR/profiledef.sh"
 
 # 1. Inject DV OS identity, scripts, tactical map & UI configs
 mkdir -p "$BUILD_DIR/airootfs/etc/dv-os" \
@@ -101,6 +102,12 @@ whois
 bind
 mtr
 theharvester
+qgroundcontrol
+gqrx
+rtl-sdr
+kismet
+python-pymavlink
+archinstall
 PKGS
 
 # 5. Fast ZSTD compression so ISO builds in ~1 minute
