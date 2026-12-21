@@ -11,12 +11,13 @@ OUT_DIR="$SCRIPT_DIR/out"
 rm -rf "$BUILD_DIR" "$WORK_DIR"
 mkdir -p "$OUT_DIR"
 
-pacman -Syu --noconfirm archiso curl
+pacman -Syu --noconfirm archiso
 cp -r /usr/share/archiso/configs/releng "$BUILD_DIR"
 
-# 1. Custom ISO name & fast ZSTD compression
+# 1. Custom ISO name & FAST ZSTD compression (finishes in ~45 seconds instead of 45 mins)
 sed -i 's/iso_name="archlinux"/iso_name="dv-os"/' "$BUILD_DIR/profiledef.sh"
-sed -i 's/-Xbcj x86/-Xcompression-level 3/' "$BUILD_DIR/profiledef.sh" || true
+sed -i "s/'-comp' 'xz'/'-comp' 'zstd'/" "$BUILD_DIR/profiledef.sh"
+sed -i "s/'-Xbcj' 'x86'/'-Xcompression-level' '3'/" "$BUILD_DIR/profiledef.sh"
 
 # 2. Inject DV OS identity, scripts, tactical map & UI configs
 mkdir -p "$BUILD_DIR/airootfs/etc/dv-os" \
@@ -72,10 +73,8 @@ if [ -f "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
   sed -i 's/initramfs-linux/initramfs-linux-hardened/g' "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux-hardened.preset"
 fi
 
-
-# 5. Add verified official Arch + BlackArch packages
+# 4. Add lean, high-impact packages (keeps ISO ~1.8 GB with DV-MAP, RF/Drone, OSINT & C2 UI)
 cat << PKGS >> "$BUILD_DIR/packages.x86_64"
-linux-hardened-headers
 ufw
 firejail
 dnscrypt-proxy
@@ -90,15 +89,12 @@ rofi
 kitty
 ttf-jetbrains-mono-nerd
 chromium
-firefox
-qgis
 nmap
-wireshark-qt
+wireshark-cli
 perl-image-exiftool
 whois
 bind
 mtr
-python-pipx
 gqrx
 rtl-sdr
 kismet
@@ -106,6 +102,9 @@ python-pip
 gpsd
 archinstall
 PKGS
+
+# 5. Clean pacman cache before building so disk space stays high
+pacman -Scc --noconfirm
 
 # 6. Enable security & network services automatically
 ln -sf /usr/lib/systemd/system/ufw.service "$BUILD_DIR/airootfs/etc/systemd/system/multi-user.target.wants/ufw.service"

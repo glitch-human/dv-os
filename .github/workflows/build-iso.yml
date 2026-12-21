@@ -7,6 +7,12 @@ jobs:
   build-archiso:
     runs-on: ubuntu-latest
     steps:
+      - name: Free up runner disk space (~20 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af || true
+          df -h
+
       - name: Checkout dv-os repo
         uses: actions/checkout@v4
 
@@ -17,5 +23,5 @@ jobs:
       - name: Upload DV OS ISO Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dv-os-v0.1-iso
+          name: dv-os-iso
           path: out/*.iso
