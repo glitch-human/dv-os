@@ -73,7 +73,7 @@ if [ -f "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
 fi
 
 # 4. Attach BlackArch repository cleanly
-curl -s https://blackarch.org -o /tmp/strap.sh
+curl -sL https://blackarch.org -o /tmp/strap.sh
 chmod +x /tmp/strap.sh
 /tmp/strap.sh || true
 cp /etc/pacman.conf "$BUILD_DIR/pacman.conf"
@@ -107,7 +107,7 @@ theharvester
 gqrx
 rtl-sdr
 kismet
-python-pymavlink
+python-pip
 gpsd
 archinstall
 PKGS
