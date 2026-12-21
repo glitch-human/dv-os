@@ -13,9 +13,12 @@ mkdir -p "$OUT_DIR"
 
 pacman -Syu --noconfirm archiso curl
 cp -r /usr/share/archiso/configs/releng "$BUILD_DIR"
-sed -i "s/iso_name=\"archlinux\"/iso_name=\"dv-os\"/" "$BUILD_DIR/profiledef.sh"
 
-# 1. Inject DV OS identity, scripts, tactical map & UI configs
+# 1. Custom ISO name & fast ZSTD compression
+sed -i 's/iso_name="archlinux"/iso_name="dv-os"/' "$BUILD_DIR/profiledef.sh"
+sed -i 's/-Xbcj x86/-Xcompression-level 3/' "$BUILD_DIR/profiledef.sh" || true
+
+# 2. Inject DV OS identity, scripts, tactical map & UI configs
 mkdir -p "$BUILD_DIR/airootfs/etc/dv-os" \
          "$BUILD_DIR/airootfs/usr/local/bin" \
          "$BUILD_DIR/airootfs/opt/dv-sitrep" \
@@ -45,7 +48,6 @@ ID_LIKE=arch
 BUILD_ID=$OS_VERSION-$OS_CODENAME
 META
 
-# Auto-start X11 + i3wm on TTY1 login
 cat << 'XINIT' > "$BUILD_DIR/airootfs/etc/skel/.xinitrc"
 #!/bin/sh
 exec i3
@@ -59,7 +61,7 @@ if [ -z "$DISPLAY" ] && [ "$XDG_VTNR" = 1 ]; then
 fi
 PROF
 
-# 2. Swap kernel to linux-hardened
+# 3. Swap kernel to linux-hardened
 sed -i 's/^linux$/linux-hardened/' "$BUILD_DIR/packages.x86_64"
 sed -i 's/vmlinuz-linux/vmlinuz-linux-hardened/g' "$BUILD_DIR/efiboot/loader/entries/"*.conf "$BUILD_DIR/syslinux/"*.cfg
 sed -i 's/initramfs-linux/initramfs-linux-hardened/g' "$BUILD_DIR/efiboot/loader/entries/"*.conf "$BUILD_DIR/syslinux/"*.cfg
@@ -70,13 +72,13 @@ if [ -f "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
   sed -i 's/initramfs-linux/initramfs-linux-hardened/g' "$BUILD_DIR/airootfs/etc/mkinitcpio.d/linux-hardened.preset"
 fi
 
-# 3. Attach BlackArch repository to pacman.conf
+# 4. Attach BlackArch repository cleanly
 curl -s https://blackarch.org -o /tmp/strap.sh
 chmod +x /tmp/strap.sh
 /tmp/strap.sh || true
 cp /etc/pacman.conf "$BUILD_DIR/pacman.conf"
 
-# 4. Add Hardening, C2 UI, Intel GPU drivers, Satellite GIS & Ethical OSINT tools
+# 5. Add verified official Arch + BlackArch packages
 cat << PKGS >> "$BUILD_DIR/packages.x86_64"
 linux-hardened-headers
 ufw
@@ -102,16 +104,13 @@ whois
 bind
 mtr
 theharvester
-qgroundcontrol
 gqrx
 rtl-sdr
 kismet
 python-pymavlink
+gpsd
 archinstall
 PKGS
-
-# 5. Fast ZSTD compression so ISO builds in ~1 minute
-sed -i "s/-Xbcj x86/-Xcompression-level 3/" "$BUILD_DIR/profiledef.sh" || true
 
 # 6. Enable security & network services automatically
 ln -sf /usr/lib/systemd/system/ufw.service "$BUILD_DIR/airootfs/etc/systemd/system/multi-user.target.wants/ufw.service"
