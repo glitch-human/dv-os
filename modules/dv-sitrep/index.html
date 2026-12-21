@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DV-MAP // TACTICAL SITUATION</title>
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: monospace; }
+    body { background: #0a0d0b; color: #d4d8d2; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    #topbar {
+      height: 36px; background: #0e1310; border-bottom: 1px solid #263329;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 12px;
+    }
+    .brand { color: #d97706; font-weight: bold; }
+    #main { display: flex; flex: 1; overflow: hidden; }
+    #sidebar {
+      width: 260px; background: #0c100e; border-right: 1px solid #263329;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+    }
+    h3 { font-size: 11px; color: #a3b18a; border-bottom: 1px solid #1e2921; padding-bottom: 4px; letter-spacing: 1px; }
+    button {
+      background: #131915; color: #d4d8d2; border: 1px solid #2c3a30;
+      padding: 8px; text-align: left; cursor: pointer; font-size: 11px; display: flex; align-items: center; gap: 8px;
+    }
+    button:hover, button.active { border-color: #d97706; color: #fbbf24; background: #1a211c; }
+    .dot { width: 10px; height: 10px; display: inline-block; }
+    .blue { background: #2A81CB; }
+    .red { background: #CB2B3E; }
+    .orange { background: #CB8427; }
+    .green { background: #2AAD27; }
+    #map { flex: 1; background: #070908; }
+    #log {
+      flex: 1; background: #070a08; border: 1px solid #1e2921; padding: 6px;
+      font-size: 10px; color: #8fa393; overflow-y: auto; line-height: 1.4;
+    }
+    .leaflet-tile-pane { filter: brightness(0.82) contrast(1.12); }
+  </style>
+</head>
+<body>
+  <div id="topbar">
+    <div><span class="brand">// DV-MAP</span> | TACTICAL POSITION & DRONE OVERLAY</div>
+    <div id="coords">LAT: 00.00000 | LON: 00.00000</div>
+    <div id="zulu">UTC: --:--:--Z</div>
+  </div>
+
+  <div id="main">
+    <div id="sidebar">
+      <h3>// PLACE MARKERS</h3>
+      <button onclick="selectPin('blue', 'ALLY', this)"><span class="dot blue"></span> [01] ALLY (BLUE)</button>
+      <button onclick="selectPin('red', 'ENEMY', this)"><span class="dot red"></span> [02] ENEMY (RED)</button>
+      <button onclick="selectPin('orange', 'BLINDAGE / BUNKER', this)"><span class="dot orange"></span> [03] BLINDAGE / BUNKER</button>
+      <button onclick="selectPin('green', 'DRONE / UAV', this)"><span class="dot green"></span> [04] DRONE TRACK</button>
+      <button onclick="selectPin(null, '', this)">[00] CANCEL SELECTION</button>
+
+      <h3>// MISSION OVERLAY</h3>
+      <button onclick="exportGeoJSON()">[SAVE] EXPORT .GEOJSON</button>
+      <button onclick="clearAll()">[WIPE] CLEAR ALL PINS</button>
+
+      <h3>// EVENT LOG</h3>
+      <div id="log">[SYS] DV-MAP READY.<br>[SYS] USE TOP-LEFT TOOLS TO DRAW TRENCHES & SECTORS.</div>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com"></script>
+  <script>
+    const map = L.map('map').setView([62.241, 24.709], 12);
+    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      maxZoom: 17,
+      attribution: 'OpenTopoMap'
+    }).addTo(map);
+
+    const makeIcon = (color) => new L.Icon({
+      iconUrl: `https://githubusercontent.com{color}.png`,
+      shadowUrl: 'https://cloudflare.com',
+      iconSize: [25, 41],
+      iconAnchor: [12, 41],
+      popupAnchor: [1, -34],
+      shadowSize: [41, 41]
+    });
+
+    const icons = {
+      blue: makeIcon('blue'),
+      red: makeIcon('red'),
+      orange: makeIcon('orange'),
+      green: makeIcon('green')
+    };
+
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    const drawControl = new L.Control.Draw({
+      edit: { featureGroup: drawnItems },
+      draw: {
+        polyline: { shapeOptions: { color: '#d97706', weight: 3, dashArray: '6, 4' } },
+        polygon: { shapeOptions: { color: '#ef4444', weight: 2 } },
+        circle: { shapeOptions: { color: '#38bdf8', weight: 1 } },
+        rectangle: false, marker: false, circlemarker: false
+      }
+    });
+    map.addControl(drawControl);
+
+    map.on(L.Draw.Event.CREATED, (e) => {
+      const layer = e.layer;
+      const label = prompt('Label (e.g., Trench Line, Danger Zone, Drone Radius):', 'TRENCH / ZONE');
+      if (label) layer.bindPopup(`<b>${label}</b>`);
+      drawnItems.addLayer(layer);
+      logEvent(`DRAWN ${e.layerType.toUpperCase()}: ${label || 'UNTITLED'}`);
+    });
+
+    let activeColor = null;
+    let activeLabel = '';
+
+    function selectPin(color, label, btn) {
+      document.querySelectorAll('#sidebar button').forEach(b => b.classList.remove('active'));
+      if (color) btn.classList.add('active');
+      activeColor = color;
+      activeLabel = label;
+      logEvent(color ? `SELECTED: ${label}` : 'CANCELLED');
+    }
+
+    map.on('click', (e) => {
+      if (!activeColor) return;
+      const note = prompt(`Callsign / Note for ${activeLabel}:`, activeLabel);
+      if (note === null) return;
+      const marker = L.marker(e.latlng, { icon: icons[activeColor] }).bindPopup(
+        `<b>[${activeLabel}] ${note}</b><br>LAT: ${e.latlng.lat.toFixed(5)}<br>LON: ${e.latlng.lng.toFixed(5)}`
+      );
+      drawnItems.addLayer(marker);
+      logEvent(`PLACED [${activeLabel}] ${note} @ ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`);
+    });
+
+    map.on('mousemove', (e) => {
+      document.getElementById('coords').textContent =
+        `LAT: ${e.latlng.lat.toFixed(5)} | LON: ${e.latlng.lng.toFixed(5)}`;
+    });
+
+    setInterval(() => {
+      document.getElementById('zulu').textContent = `UTC: ${new Date().toISOString().substring(11, 19)}Z`;
+    }, 1000);
+
+    function logEvent(msg) {
+      const log = document.getElementById('log');
+      log.innerHTML += `<br>[${new Date().toISOString().substring(11, 19)}Z] ${msg}`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function exportGeoJSON() {
+      const data = JSON.stringify(drawnItems.toGeoJSON(), null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `dv-map-${Date.now()}.geojson`;
+      a.click();
+      logEvent('EXPORTED .GEOJSON');
+    }
+
+    function clearAll() {
+      drawnItems.clearLayers();
+      logEvent('CLEARED ALL MARKERS');
+    }
+  </script>
+</body>
+</html>
