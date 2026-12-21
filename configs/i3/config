@@ -1,0 +1,46 @@
+set $mod Mod4
+font pango:JetBrainsMono Nerd Font 10
+
+default_border pixel 1
+default_floating_border pixel 1
+gaps inner 6
+gaps outer 8
+
+client.focused          #d97706 #141a16 #fbbf24 #d97706   #d97706
+client.unfocused        #242f27 #0c100e #8fa393 #242f27   #242f27
+client.focused_inactive #242f27 #0c100e #8fa393 #242f27   #242f27
+
+bindsym $mod+Return exec kitty
+bindsym $mod+space exec ~/.local/bin/dv-launcher
+bindsym $mod+m exec chromium --app=file:///opt/dv-sitrep/index.html
+bindsym $mod+Shift+m exec qgis
+bindsym $mod+d exec gqrx
+bindsym $mod+o exec kitty -e dv-osint
+bindsym $mod+c exec kitty -e bash -c "dv-check; read -p 'Press Enter...'"
+bindsym $mod+Shift+x exec dv-panic
+bindsym $mod+q kill
+
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+bindsym $mod+h split h
+bindsym $mod+v split v
+bindsym $mod+f fullscreen toggle
+
+set $ws1 "1:[SITREP-MAP]"
+set $ws2 "2:[OSINT-RECON]"
+set $ws3 "3:[SIGINT-RF]"
+set $ws4 "4:[DEV-OPS]"
+
+bindsym $mod+1 workspace $ws1
+bindsym $mod+2 workspace $ws2
+bindsym $mod+3 workspace $ws3
+bindsym $mod+4 workspace $ws4
+
+bindsym $mod+Shift+1 move container to workspace $ws1
+bindsym $mod+Shift+2 move container to workspace $ws2
+bindsym $mod+Shift+3 move container to workspace $ws3
+bindsym $mod+Shift+4 move container to workspace $ws4
+
+exec_always --no-startup-id polybar dv-hud &
