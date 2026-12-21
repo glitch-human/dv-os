@@ -18,8 +18,12 @@ jobs:
             pacman -Syu --noconfirm archiso
             cp -r /usr/share/archiso/configs/releng /tmp/dv-build
 
-            # Inject DV OS identity
-            mkdir -p /tmp/dv-build/airootfs/etc/dv-os /tmp/dv-build/airootfs/usr/local/bin /tmp/dv-build/airootfs/etc/NetworkManager/conf.d
+            # Inject DV OS identity & scripts
+            mkdir -p /tmp/dv-build/airootfs/etc/dv-os \
+                     /tmp/dv-build/airootfs/usr/local/bin \
+                     /tmp/dv-build/airootfs/etc/NetworkManager/conf.d \
+                     /tmp/dv-build/airootfs/etc/systemd/system/multi-user.target.wants
+
             cp /workspace/os-meta.conf /tmp/dv-build/airootfs/etc/dv-os/
             cp /workspace/bin/* /tmp/dv-build/airootfs/usr/local/bin/
             cp /workspace/configs/networkmanager/00-macrandomize.conf /tmp/dv-build/airootfs/etc/NetworkManager/conf.d/
@@ -34,13 +38,21 @@ ID_LIKE=arch
 BUILD_ID=\$OS_VERSION-\$OS_CODENAME
 META
 
-            # Replace default kernel with linux-hardened and add security packages
+            # Swap default linux kernel for linux-hardened across packages and bootloaders
             sed -i 's/^linux$/linux-hardened/' /tmp/dv-build/packages.x86_64
+            sed -i 's/vmlinuz-linux/vmlinuz-linux-hardened/g' /tmp/dv-build/efiboot/loader/entries/*.conf /tmp/dv-build/syslinux/*.cfg
+            sed -i 's/initramfs-linux/initramfs-linux-hardened/g' /tmp/dv-build/efiboot/loader/entries/*.conf /tmp/dv-build/syslinux/*.cfg
+
             echo 'linux-hardened-headers' >> /tmp/dv-build/packages.x86_64
             echo 'ufw' >> /tmp/dv-build/packages.x86_64
             echo 'firejail' >> /tmp/dv-build/packages.x86_64
             echo 'dnscrypt-proxy' >> /tmp/dv-build/packages.x86_64
             echo 'networkmanager' >> /tmp/dv-build/packages.x86_64
+
+            # Enable security & network services automatically on boot
+            ln -sf /usr/lib/systemd/system/ufw.service /tmp/dv-build/airootfs/etc/systemd/system/multi-user.target.wants/ufw.service
+            ln -sf /usr/lib/systemd/system/dnscrypt-proxy.service /tmp/dv-build/airootfs/etc/systemd/system/multi-user.target.wants/dnscrypt-proxy.service
+            ln -sf /usr/lib/systemd/system/NetworkManager.service /tmp/dv-build/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service
 
             mkdir -p /workspace/out
             mkarchiso -v -w /tmp/archiso-work -o /workspace/out /tmp/dv-build
