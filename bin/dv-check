@@ -2,7 +2,7 @@
 source /etc/dv-os/os-meta.conf 2>/dev/null || source "$(dirname "$0")/../os-meta.conf" 2>/dev/null || true
 
 echo "=========================================="
-echo " // ${OS_NAME:-DV OS} v${OS_VERSION:-0.1} — OPSEC & SYSTEM CHECK"
+echo " // ${OS_NAME:-DV OS} v${OS_VERSION:-0.1} (${OS_CODENAME:-Codex}) — OPSEC CHECK"
 echo "=========================================="
 
 KERNEL=$(uname -r)
@@ -18,7 +18,7 @@ else
   echo "[WARN] Firewall (UFW): INACTIVE or not installed"
 fi
 
-if systemctl is-active --quiet dnscrypt-proxy 2>/dev/null; then
+if pidof systemd >/dev/null && systemctl is-active --quiet dnscrypt-proxy 2>/dev/null; then
   echo "[OK]   DNS Encryption (dnscrypt-proxy): ACTIVE"
 else
   echo "[WARN] DNS Encryption: INACTIVE"

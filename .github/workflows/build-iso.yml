@@ -13,18 +13,36 @@ jobs:
       - name: Build Arch ISO in Privileged Container
         run: |
           docker run --privileged --rm -v "${{ github.workspace }}:/workspace" archlinux:latest bash -c "
-            pacman -Syu --noconfirm archiso &&
-            cp -r /usr/share/archiso/configs/releng /tmp/dv-build &&
-            mkdir -p /tmp/dv-build/airootfs/etc/dv-os /tmp/dv-build/airootfs/usr/local/bin &&
-            cp /workspace/os-meta.conf /tmp/dv-build/airootfs/etc/dv-os/ &&
-            cp /workspace/bin/* /tmp/dv-build/airootfs/usr/local/bin/ &&
-            chmod +x /tmp/dv-build/airootfs/usr/local/bin/* &&
-            echo 'linux-hardened' >> /tmp/dv-build/packages.x86_64 &&
-            echo 'ufw' >> /tmp/dv-build/packages.x86_64 &&
-            echo 'firejail' >> /tmp/dv-build/packages.x86_64 &&
-            echo 'dnscrypt-proxy' >> /tmp/dv-build/packages.x86_64 &&
-            echo 'networkmanager' >> /tmp/dv-build/packages.x86_64 &&
-            mkdir -p /workspace/out &&
+            set -e
+            source /workspace/os-meta.conf
+            pacman -Syu --noconfirm archiso
+            cp -r /usr/share/archiso/configs/releng /tmp/dv-build
+
+            # Inject DV OS identity
+            mkdir -p /tmp/dv-build/airootfs/etc/dv-os /tmp/dv-build/airootfs/usr/local/bin /tmp/dv-build/airootfs/etc/NetworkManager/conf.d
+            cp /workspace/os-meta.conf /tmp/dv-build/airootfs/etc/dv-os/
+            cp /workspace/bin/* /tmp/dv-build/airootfs/usr/local/bin/
+            cp /workspace/configs/networkmanager/00-macrandomize.conf /tmp/dv-build/airootfs/etc/NetworkManager/conf.d/
+            chmod +x /tmp/dv-build/airootfs/usr/local/bin/*
+
+            echo \"\$OS_HOST\" > /tmp/dv-build/airootfs/etc/hostname
+            cat << META > /tmp/dv-build/airootfs/etc/os-release
+NAME=\"\$OS_NAME\"
+PRETTY_NAME=\"\$OS_NAME v\$OS_VERSION (\$OS_CODENAME)\"
+ID=\$OS_SHORT
+ID_LIKE=arch
+BUILD_ID=\$OS_VERSION-\$OS_CODENAME
+META
+
+            # Replace default kernel with linux-hardened and add security packages
+            sed -i 's/^linux$/linux-hardened/' /tmp/dv-build/packages.x86_64
+            echo 'linux-hardened-headers' >> /tmp/dv-build/packages.x86_64
+            echo 'ufw' >> /tmp/dv-build/packages.x86_64
+            echo 'firejail' >> /tmp/dv-build/packages.x86_64
+            echo 'dnscrypt-proxy' >> /tmp/dv-build/packages.x86_64
+            echo 'networkmanager' >> /tmp/dv-build/packages.x86_64
+
+            mkdir -p /workspace/out
             mkarchiso -v -w /tmp/archiso-work -o /workspace/out /tmp/dv-build
           "
 
