@@ -17,7 +17,6 @@ cp -r /usr/share/archiso/configs/releng "$BUILD_DIR"
 # 1. Custom ISO name & FAST ZSTD compression (finishes in ~45 seconds instead of 45 mins)
 sed -i 's/iso_name="archlinux"/iso_name="dv-os"/' "$BUILD_DIR/profiledef.sh"
 sed -i "s/'-comp' 'xz'/'-comp' 'zstd'/" "$BUILD_DIR/profiledef.sh"
-sed -i "s/'-Xbcj' 'x86'/'-Xcompression-level' '3'/" "$BUILD_DIR/profiledef.sh"
 
 # 2. Inject DV OS identity, scripts, tactical map & UI configs
 mkdir -p "$BUILD_DIR/airootfs/etc/dv-os" \
