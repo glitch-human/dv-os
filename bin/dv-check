@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+source /etc/dv-os/os-meta.conf 2>/dev/null || source "$(dirname "$0")/../os-meta.conf" 2>/dev/null || true
+
+echo "=========================================="
+echo " // ${OS_NAME:-DV OS} v${OS_VERSION:-0.1} — OPSEC & SYSTEM CHECK"
+echo "=========================================="
+
+KERNEL=$(uname -r)
+if [[ "$KERNEL" == *"hardened"* ]]; then
+  echo "[OK]   Kernel: $KERNEL (Hardened)"
+else
+  echo "[WARN] Kernel: $KERNEL (Standard/Container)"
+fi
+
+if command -v ufw >/dev/null && sudo ufw status 2>/dev/null | grep -q "Status: active"; then
+  echo "[OK]   Firewall (UFW): ACTIVE"
+else
+  echo "[WARN] Firewall (UFW): INACTIVE or not installed"
+fi
+
+if systemctl is-active --quiet dnscrypt-proxy 2>/dev/null; then
+  echo "[OK]   DNS Encryption (dnscrypt-proxy): ACTIVE"
+else
+  echo "[WARN] DNS Encryption: INACTIVE"
+fi
+
+echo "[INFO] Active Interfaces:"
+ip -brief addr | awk '{print "       -> " $1 " | " $2 " | " $3}'
+echo "=========================================="
