@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# DV GUARD v0.1 — honest security status
+set +e
+G="\e[32m"; Y="\e[33m"; R="\e[31m"; C="\e[36m"; D="\e[2m"; N="\e[0m"
+ok(){ printf "  ${G}[ OK ]${N} %s\n" "$1"; }
+warn(){ printf "  ${Y}[WARN]${N} %s\n" "$1"; }
+bad(){ printf "  ${R}[FAIL]${N} %s\n" "$1"; }
+info(){ printf "  ${C}[INFO]${N} %s\n" "$1"; }
+hdr(){ printf "\n${Y}◤ %s${N}\n" "$1"; }
+
+clear
+printf "${Y}=================================================${N}\n"
+printf "${Y}  DV GUARD — SECURITY STATUS (live checks only)${N}\n"
+printf "${Y}=================================================${N}\n"
+
+hdr "KERNEL"
+printf "  %s\n" "$(uname -srm)"
+
+hdr "SYSCTL HARDENING"
+check_sysctl(){ v=$(sysctl -n "$1" 2>/dev/null); exp="$2"; if [ "$v" = "$exp" ]; then ok "$1 = $v"; else warn "$1 = ${v:-?} (want $exp)"; fi; }
+check_sysctl kernel.kptr_restrict 2
+check_sysctl kernel.dmesg_restrict 1
+check_sysctl kernel.yama.ptrace_scope 2
+check_sysctl kernel.unprivileged_bpf_disabled 1
+check_sysctl kernel.randomize_va_space 2
+check_sysctl net.ipv4.tcp_syncookies 1
+check_sysctl fs.protected_hardlinks 1
+check_sysctl fs.protected_symlinks 1
+check_sysctl fs.protected_fifos 2
+check_sysctl fs.protected_regular 2
+
+hdr "FIREWALL (UFW)"
+if command -v ufw >/dev/null 2>&1; then
+  st=$(ufw status 2>/dev/null | head -1)
+  if echo "$st" | grep -qi "Status: active"; then ok "UFW active"; else warn "UFW: ${st:-unknown}"; fi
+else warn "ufw not installed"; fi
+grep -q '^ENABLED=yes' /etc/ufw/ufw.conf 2>/dev/null && ok "ufw.conf ENABLED=yes" || warn "ufw.conf ENABLED not set"
+grep -q 'DEFAULT_INPUT_POLICY="DROP"' /etc/default/ufw 2>/dev/null && ok "Default incoming: DROP" || warn "Default incoming not DROP"
+
+hdr "DNSCRYPT"
+if command -v dnscrypt-proxy >/dev/null 2>&1; then
+  if systemctl is-active --quiet dnscrypt-proxy 2>/dev/null; then ok "dnscrypt-proxy active"; else warn "dnscrypt-proxy inactive"; fi
+else warn "dnscrypt-proxy not installed"; fi
+
+hdr "APPARMOR"
+if [ -r /sys/module/apparmor/parameters/enabled ]; then
+  en=$(cat /sys/module/apparmor/parameters/enabled)
+  [ "$en" = "Y" ] && ok "AppArmor enabled in kernel" || warn "AppArmor enabled=$en"
+  if [ -r /sys/kernel/security/apparmor/profiles ]; then
+    c=$(grep -c 'enforce' /sys/kernel/security/apparmor/profiles 2>/dev/null)
+    info "enforce profiles: ${c:-0}"
+  fi
+else warn "AppArmor kernel param not readable (kernel param may be missing)"; fi
+
+hdr "FIREJAIL"
+command -v firejail >/dev/null 2>&1 && ok "firejail: $(firejail --version 2>/dev/null | head -1)" || warn "firejail missing"
+
+hdr "LISTENING PORTS"
+if command -v ss >/dev/null 2>&1; then
+  ss -tulpn 2>/dev/null | awk 'NR==1 || /LISTEN/' | sed 's/^/  /'
+else warn "ss not installed"; fi
+
+hdr "BLACKLISTED KERNEL MODULES"
+[ -f /etc/modprobe.d/dv-blacklist.conf ] && ok "blacklist file present" || warn "blacklist file missing"
+
+hdr "UMASK"
+grep -q 'umask 027' /etc/profile.d/dv-umask.sh 2>/dev/null && ok "umask 027 set" || warn "umask profile not set"
+
+printf "\n${Y}Note:${N} This tool reports what it actually checked. No fake status.\n\n"
+read -rp "  Press Enter to close..."

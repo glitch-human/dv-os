@@ -98,27 +98,6 @@ cat << 'XFTHUNAR' > "$BUILD_DIR/airootfs/root/.config/xfce4/xfconf/xfce-perchann
 </channel>
 XFTHUNAR
 
-mkdir -p "$BUILD_DIR/airootfs/etc/xdg/tumbler"
-cat << 'TUMBLER' > "$BUILD_DIR/airootfs/etc/xdg/tumbler/tumbler.rc"
-[DesktopThumbnailer-1]
-Disabled=true
-[FontThumbnailer-1]
-Disabled=true
-[GstThumbnailer-1]
-Disabled=true
-[JpegThumbnailer-1]
-Disabled=true
-[PixbufThumbnailer-1]
-Disabled=true
-[RawThumbnailer-1]
-Disabled=true
-[FFmpegThumbnailer-1]
-Disabled=true
-[PopplerThumbnailer-1]
-Disabled=true
-[ODFThumbnailer-1]
-Disabled=true
-TUMBLER
 # === END ROOT HOME FIX ===
 
 # 3. Swap kernel to linux-hardened
@@ -529,8 +508,6 @@ cp -r "$CFG/Desktop/"* "$SKEL/Desktop/" 2>/dev/null || true
 cp -r "$CFG/.themes/"* "$SKEL/.themes/" 2>/dev/null || true
 
 # libfm quick_exec globally
-mkdir -p "$BUILD_DIR/airootfs/etc/xdg/libfm"
-cp "$SCRIPT_DIR/configs/libfm/libfm.conf" "$BUILD_DIR/airootfs/etc/xdg/libfm/libfm.conf"
 
 # Openbox theme: ensure openbox installed in container for Clearlooks base
 if [ ! -d /usr/share/themes/Clearlooks ]; then
@@ -675,5 +652,160 @@ EOF
 cp "$CFG/.xinitrc" "$SKEL/.xinitrc"
 cp "$CFG/.bash_profile" "$SKEL/.bash_profile"
 # === END DV v0.5.2 OVERRIDES ===
+
+
+# === DV v0.5.3: HARDENING + conflict-free airootfs ===
+# Add apparmor package if missing
+grep -qx apparmor "$BUILD_DIR/packages.x86_64" || echo "apparmor" >> "$BUILD_DIR/packages.x86_64"
+
+# Create customize_airootfs.sh (appends to existing releng script if present)
+CUST="$BUILD_DIR/airootfs/root/customize_airootfs.sh"
+if [ ! -f "$CUST" ]; then printf '#!/bin/bash\nset +e\n' > "$CUST"; fi
+cat >> "$CUST" << 'DVEOF'
+
+# ---- DV OS post-install customizations ----
+set +e
+
+# libfm global quick_exec (safe here: packages already installed)
+mkdir -p /etc/xdg/libfm
+cat > /etc/xdg/libfm/libfm.conf << 'LFM'
+[config]
+quick_exec=1
+LFM
+
+# Disable tumbler thumbnailers globally (CPU fix)
+mkdir -p /etc/xdg/tumbler
+cat > /etc/xdg/tumbler/tumbler.rc << 'TMB'
+[DesktopThumbnailer-1]
+Disabled=true
+[FontThumbnailer-1]
+Disabled=true
+[GstThumbnailer-1]
+Disabled=true
+[JpegThumbnailer-1]
+Disabled=true
+[PixbufThumbnailer-1]
+Disabled=true
+[RawThumbnailer-1]
+Disabled=true
+[FFmpegThumbnailer-1]
+Disabled=true
+[PopplerThumbnailer-1]
+Disabled=true
+[ODFThumbnailer-1]
+Disabled=true
+TMB
+
+# Sysctl hardening
+cat > /etc/sysctl.d/99-dv-hardening.conf << 'SYS'
+kernel.kptr_restrict=2
+kernel.dmesg_restrict=1
+kernel.kexec_load_disabled=1
+kernel.yama.ptrace_scope=2
+kernel.unprivileged_bpf_disabled=1
+net.core.bpf_jit_harden=2
+vm.mmap_min_addr=65536
+fs.protected_hardlinks=1
+fs.protected_symlinks=1
+fs.protected_fifos=2
+fs.protected_regular=2
+kernel.randomize_va_space=2
+net.ipv4.conf.all.rp_filter=1
+net.ipv4.conf.default.rp_filter=1
+net.ipv4.conf.all.accept_redirects=0
+net.ipv4.conf.default.accept_redirects=0
+net.ipv4.conf.all.secure_redirects=0
+net.ipv4.conf.all.accept_source_route=0
+net.ipv4.conf.all.log_martians=1
+net.ipv4.tcp_syncookies=1
+kernel.core_pattern=|/bin/false
+fs.suid_dumpable=0
+SYS
+
+# Blacklist rare network protocols
+cat > /etc/modprobe.d/dv-blacklist.conf << 'MOD'
+install dccp /bin/true
+install sctp /bin/true
+install rds /bin/true
+install tipc /bin/true
+install n-hdlc /bin/true
+install ax25 /bin/true
+install netrom /bin/true
+install x25 /bin/true
+install rose /bin/true
+install decnet /bin/true
+install econet /bin/true
+install af_802154 /bin/true
+install ipx /bin/true
+install appletalk /bin/true
+install psnap /bin/true
+install p8023 /bin/true
+install p8022 /bin/true
+install can /bin/true
+install atm /bin/true
+MOD
+
+# UFW config (enabled by default, deny incoming)
+mkdir -p /etc/ufw
+cat > /etc/ufw/ufw.conf << 'UFWCONF'
+ENABLED=yes
+LOGLEVEL=low
+UFWCONF
+cat > /etc/default/ufw << 'UFWDEF'
+IPV6=yes
+DEFAULT_INPUT_POLICY="DROP"
+DEFAULT_OUTPUT_POLICY="ACCEPT"
+DEFAULT_FORWARD_POLICY="DROP"
+DEFAULT_APPLICATION_POLICY="SKIP"
+MANAGE_BUILTINS=no
+IPT_SYSCTL=/etc/ufw/sysctl.conf
+IPT_MODULES="nf_conntrack_ftp nf_nat_ftp nf_conntrack_netbios_ns"
+UFWDEF
+
+# Umask 027 for new sessions
+cat > /etc/profile.d/dv-umask.sh << 'UMASK'
+umask 027
+UMASK
+
+# Ensure dnscrypt-proxy listens locally and uses DNSSEC/no-log servers
+if [ -f /etc/dnscrypt-proxy/dnscrypt-proxy.toml ]; then
+  sed -i "s/^#\?listen_addresses = .*/listen_addresses = ['127.0.0.1:53']/" /etc/dnscrypt-proxy/dnscrypt-proxy.toml 2>/dev/null || true
+  sed -i "s/^#\?require_dnssec = .*/require_dnssec = true/" /etc/dnscrypt-proxy/dnscrypt-proxy.toml 2>/dev/null || true
+  sed -i "s/^#\?require_nolog = .*/require_nolog = true/" /etc/dnscrypt-proxy/dnscrypt-proxy.toml 2>/dev/null || true
+fi
+
+# Enable services offline
+systemctl enable ufw.service 2>/dev/null || true
+systemctl enable dnscrypt-proxy.service 2>/dev/null || true
+systemctl enable NetworkManager.service 2>/dev/null || true
+systemctl enable apparmor.service 2>/dev/null || true
+# Apply sysctl now (inside chroot may warn; fine)
+sysctl --system >/dev/null 2>&1 || true
+# Try enabling ufw non-interactively (may warn in chroot without netfilter; config files above ensure default)
+ufw --force enable >/dev/null 2>&1 || true
+
+# DV Guard desktop entry
+mkdir -p /usr/share/applications
+cat > /usr/share/applications/dv-guard.desktop << 'DGD'
+[Desktop Entry]
+Type=Application
+Name=DV Guard
+Comment=Security status dashboard
+Exec=kitty -e dv-guard
+Icon=dialog-password
+Terminal=false
+Categories=System;Security;
+DGD
+
+# ==== end DV OS customizations ====
+DVEOF
+chmod +x "$CUST"
+
+# Add apparmor to boot parameters if missing
+for f in "$BUILD_DIR"/efiboot/loader/entries/*.conf "$BUILD_DIR"/syslinux/*.cfg; do
+  [ -f "$f" ] || continue
+  grep -q 'security=apparmor' "$f" || sed -i 's/quiet/quiet apparmor=1 security=apparmor/' "$f" 2>/dev/null || true
+done
+# === END DV v0.5.3 ===
 
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$BUILD_DIR"
