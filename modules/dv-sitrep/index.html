@@ -2,364 +2,360 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DV TACTICAL — SITREP</title>
-<link rel="stylesheet" href="vendor/leaflet.css"
-      onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
+<link rel="stylesheet" href="vendor/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
 <style>
-  :root {
-    --bg:#0a0e0a; --bg-2:#0d110d; --surface:#12180f; --surface-2:#181f14;
-    --border:#2a3326; --border-hi:#3d4a36;
-    --text:#d8dccf; --muted:#889078; --dim:#555c48;
-    --accent:#f0b429; --accent-2:#8fa655; --danger:#ff4d5a;
-    --mono:'JetBrains Mono','Courier New',monospace;
-    --disp:'Barlow Condensed','Arial Narrow',sans-serif;
-  }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  html,body { height:100%; overflow:hidden; background:var(--bg); color:var(--text);
-    font-family:'Inter',system-ui,sans-serif; font-size:14px; }
-  #app { display:flex; flex-direction:column; height:100%; }
-  header { height:42px; background:rgba(10,14,10,.97); border-bottom:2px solid var(--border);
-    display:flex; align-items:center; justify-content:space-between; padding:0 14px; position:relative; }
-  header::after { content:''; position:absolute; bottom:-2px; left:0; width:120px; height:2px; background:var(--accent); }
-  .h-left { display:flex; align-items:center; gap:12px; }
-  .logo { font-family:var(--disp); font-weight:700; letter-spacing:.16em; font-size:1rem; text-transform:uppercase; }
-  .logo::before { content:'◤ '; color:var(--accent); }
-  .sub { font-family:var(--mono); font-size:.64rem; color:var(--dim); letter-spacing:.12em; text-transform:uppercase; }
-  .h-right { font-family:var(--mono); font-size:.68rem; color:var(--accent); letter-spacing:.08em; }
-  #layout { flex:1; display:flex; min-height:0; }
-  #sidebar { width:250px; background:var(--bg-2); border-right:1px solid var(--border);
-    display:flex; flex-direction:column; padding:12px; gap:10px; overflow-y:auto; flex-shrink:0; }
-  .field { display:flex; flex-direction:column; gap:4px; }
-  .field label { font-family:var(--mono); font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-  .field select, .field input { background:var(--surface); border:1px solid var(--border-hi); color:var(--text);
-    padding:7px 8px; font-family:var(--mono); font-size:.72rem; outline:none; width:100%; }
-  .field select:focus, .field input:focus { border-color:var(--accent); }
-  .btn { background:transparent; border:1px solid var(--border-hi); color:var(--muted);
-    padding:8px 10px; font-family:var(--mono); font-size:.64rem; font-weight:700;
-    letter-spacing:.1em; text-transform:uppercase; cursor:pointer; transition:all .12s; width:100%; }
-  .btn:hover { border-color:var(--accent); color:var(--accent); }
-  .btn.active { background:var(--accent); border-color:var(--accent); color:var(--bg); }
-  .btn.danger:hover { border-color:var(--danger); color:var(--danger); }
-  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .sec-title { font-family:var(--mono); font-size:.6rem; letter-spacing:.14em; color:var(--accent);
-    text-transform:uppercase; padding-bottom:4px; border-bottom:1px dashed var(--border); margin-top:4px; }
-  #marker-list { display:flex; flex-direction:column; gap:4px; }
-  .m-item { display:flex; align-items:center; gap:8px; padding:6px 8px; background:var(--surface);
-    border:1px solid var(--border); cursor:pointer; }
-  .m-item:hover { background:var(--surface-2); border-color:var(--border-hi); }
-  .m-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
-  .m-name { font-family:var(--mono); font-size:.66rem; text-transform:uppercase; color:var(--text);
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
-  .m-del { background:none; border:none; color:var(--dim); cursor:pointer; font-family:var(--mono); font-size:.7rem; padding:0 2px; }
-  .m-del:hover { color:var(--danger); }
-  .empty { font-family:var(--mono); font-size:.6rem; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; padding:10px 0; text-align:center; }
-  main { flex:1; display:flex; flex-direction:column; min-width:0; }
-  #map { flex:1; background:#0a0e0a; }
-  #statusbar { height:26px; background:rgba(10,14,10,.97); border-top:1px solid var(--border);
-    display:flex; align-items:center; justify-content:space-between; padding:0 12px;
-    font-family:var(--mono); font-size:.62rem; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
-  #statusbar .right { color:var(--accent); }
-  .leaflet-container { background:#0a0e0a; font-family:var(--mono); }
-  .leaflet-control-attribution { background:rgba(10,14,10,.8) !important; color:var(--dim) !important; font-size:9px !important; }
-  .leaflet-control-attribution a { color:var(--muted) !important; }
-  .leaflet-bar a { background:var(--surface) !important; color:var(--text) !important; border-color:var(--border) !important; }
-  .leaflet-bar a:hover { background:var(--surface-2) !important; color:var(--accent) !important; }
-  .leaflet-popup-content-wrapper { background:var(--surface); color:var(--text); border-radius:0; border:1px solid var(--accent); }
-  .leaflet-popup-tip { background:var(--accent); }
-  .leaflet-popup-content { margin:12px 14px; font-family:var(--mono); font-size:.7rem; min-width:180px; }
-  .popup-cat { font-size:.6rem; letter-spacing:.1em; font-weight:700; margin-bottom:4px; }
-  .popup-name { font-family:var(--disp); font-size:.95rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
-  .popup-desc { color:var(--muted); margin-bottom:6px; }
-  .popup-coords { color:var(--dim); font-size:.6rem; margin-bottom:8px; }
-  .popup-actions { display:flex; gap:6px; }
-  .popup-actions button { flex:1; background:transparent; border:1px solid var(--border-hi); color:var(--muted);
-    font-family:var(--mono); font-size:.58rem; padding:4px 6px; cursor:pointer; text-transform:uppercase; letter-spacing:.08em; }
-  .popup-actions button:hover { border-color:var(--accent); color:var(--accent); }
-  .popup-actions button.danger:hover { border-color:var(--danger); color:var(--danger); }
-  #overlay { position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center;
-    flex-direction:column; gap:12px; z-index:9999; font-family:var(--mono); color:var(--danger); font-size:.8rem; text-align:center; padding:24px; }
+:root { --bg:#0a0e0a; --bg-2:#0d110d; --surface:#12180f; --surface-2:#181f14; --border:#2a3326; --border-hi:#3d4a36;
+ --text:#d8dccf; --muted:#889078; --dim:#555c48; --accent:#f0b429; --accent-2:#8fa655; --danger:#ff4d5a;
+ --mono:'JetBrains Mono','Courier New',monospace; --disp:'Barlow Condensed','Arial Narrow',sans-serif; }
+*{box-sizing:border-box;margin:0;padding:0} html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px}
+#app{display:flex;flex-direction:column;height:100%}
+header{height:42px;background:rgba(10,14,10,.97);border-bottom:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:relative}
+header::after{content:'';position:absolute;bottom:-2px;left:0;width:120px;height:2px;background:var(--accent)}
+.h-left{display:flex;align-items:center;gap:12px}
+.logo{font-family:var(--disp);font-weight:700;letter-spacing:.16em;font-size:1rem;text-transform:uppercase}
+.logo::before{content:'◤ ';color:var(--accent)}
+.sub{font-family:var(--mono);font-size:.64rem;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.h-right{display:flex;align-items:center;gap:12px}
+.lang-switch{display:flex;gap:2px;font-family:var(--mono);font-size:.66rem}
+.lang-btn{background:transparent;border:1px solid var(--border-hi);color:var(--muted);padding:4px 8px;cursor:pointer;text-transform:uppercase;letter-spacing:.08em;font-family:inherit;font-size:inherit}
+.lang-btn:hover{border-color:var(--accent);color:var(--accent)}
+.lang-btn.active{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+#hdr-count{font-family:var(--mono);font-size:.68rem;color:var(--accent);letter-spacing:.08em}
+#layout{flex:1;display:flex;min-height:0}
+#sidebar{width:260px;background:var(--bg-2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px;gap:10px;overflow-y:auto;flex-shrink:0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.field select,.field input{background:var(--surface);border:1px solid var(--border-hi);color:var(--text);padding:7px 8px;font-family:var(--mono);font-size:.72rem;outline:none;width:100%}
+.field select:focus,.field input:focus{border-color:var(--accent)}
+.btn{background:transparent;border:1px solid var(--border-hi);color:var(--muted);padding:8px 10px;font-family:var(--mono);font-size:.64rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .12s;width:100%}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.active{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.sec-title{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;padding-bottom:4px;border-bottom:1px dashed var(--border);margin-top:4px}
+#marker-list{display:flex;flex-direction:column;gap:4px}
+.m-item{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);cursor:pointer}
+.m-item:hover{background:var(--surface-2);border-color:var(--border-hi)}
+.m-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.m-name{font-family:var(--mono);font-size:.66rem;text-transform:uppercase;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.m-del{background:none;border:none;color:var(--dim);cursor:pointer;font-family:var(--mono);font-size:.7rem;padding:0 2px}
+.m-del:hover{color:var(--danger)}
+.empty{font-family:var(--mono);font-size:.6rem;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;padding:10px 0;text-align:center}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+#map{flex:1;background:#0a0e0a}
+#statusbar{height:26px;background:rgba(10,14,10,.97);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-family:var(--mono);font-size:.62rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+#statusbar .right{color:var(--accent)}
+.leaflet-container{background:#0a0e0a;font-family:var(--mono)}
+.leaflet-control-attribution{background:rgba(10,14,10,.8)!important;color:var(--dim)!important;font-size:9px!important}
+.leaflet-control-attribution a{color:var(--muted)!important}
+.leaflet-bar a{background:var(--surface)!important;color:var(--text)!important;border-color:var(--border)!important}
+.leaflet-bar a:hover{background:var(--surface-2)!important;color:var(--accent)!important}
+.leaflet-popup-content-wrapper{background:var(--surface);color:var(--text);border-radius:0;border:1px solid var(--accent)}
+.leaflet-popup-tip{background:var(--accent)}
+.leaflet-popup-content{margin:12px 14px;font-family:var(--mono);font-size:.7rem;min-width:180px}
+.popup-cat{font-size:.6rem;letter-spacing:.1em;font-weight:700;margin-bottom:4px}
+.popup-name{font-family:var(--disp);font-size:.95rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.popup-desc{color:var(--muted);margin-bottom:6px}
+.popup-coords{color:var(--dim);font-size:.6rem;margin-bottom:8px}
+.popup-actions{display:flex;gap:6px}
+.popup-actions button{flex:1;background:transparent;border:1px solid var(--border-hi);color:var(--muted);font-family:var(--mono);font-size:.58rem;padding:4px 6px;cursor:pointer;text-transform:uppercase;letter-spacing:.08em}
+.popup-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.popup-actions button.danger:hover{border-color:var(--danger);color:var(--danger)}
+#overlay{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:9999;font-family:var(--mono);color:var(--danger);font-size:.8rem;text-align:center;padding:24px}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <div class="h-left">
-      <div class="logo">DV TACTICAL</div>
-      <div class="sub">SITREP · GEO OVERLAY</div>
+      <div class="logo" data-i18n="title">DV TACTICAL</div>
+      <div class="sub" data-i18n="subtitle">SITREP · GEO OVERLAY</div>
     </div>
-    <div class="h-right" id="hdr-count">0 MARKERS</div>
+    <div class="h-right">
+      <div class="lang-switch">
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="fi">FI</button>
+        <button class="lang-btn" data-lang="uk">UK</button>
+      </div>
+      <div id="hdr-count">0</div>
+    </div>
   </header>
   <div id="layout">
     <aside id="sidebar">
-      <div class="field">
-        <label>Marker category</label>
-        <select id="cat-select"></select>
+      <div class="field"><label data-i18n="markerCategory">Marker category</label><select id="cat-select"></select></div>
+      <div class="field"><label data-i18n="markerName">Marker name</label><input id="name-input" data-i18n-placeholder="markerNamePh" placeholder="e.g. OP-1" autocomplete="off"></div>
+      <button class="btn" id="add-toggle" data-i18n="addModeOff">+ ADD MARKER MODE: OFF</button>
+      <div class="sec-title" data-i18n="baseLayer">Base layer</div>
+      <div class="field"><select id="layer-select">
+        <option value="dark" data-i18n="layerDark">Dark Tactical</option>
+        <option value="sat" data-i18n="layerSat">Satellite</option>
+        <option value="osm" data-i18n="layerOsm">OpenStreetMap</option>
+      </select></div>
+      <div class="sec-title" data-i18n="jumpTo">Jump to</div>
+      <div class="row3">
+        <button class="btn" id="jump-fi" data-i18n="finland">FINLAND</button>
+        <button class="btn" id="jump-ua" data-i18n="ukraine">UKRAINE</button>
+        <button class="btn" id="jump-ru" data-i18n="russia">RUSSIA</button>
       </div>
-      <div class="field">
-        <label>Marker name</label>
-        <input id="name-input" placeholder="e.g. OP-1" autocomplete="off">
-      </div>
-      <button class="btn" id="add-toggle">+ ADD MARKER MODE: OFF</button>
-      <div class="sec-title">Base layer</div>
-      <div class="field">
-        <select id="layer-select">
-          <option value="dark">Dark Tactical</option>
-          <option value="sat">Satellite</option>
-          <option value="osm">OpenStreetMap</option>
-        </select>
-      </div>
-      <div class="sec-title">Jump to</div>
+      <div class="sec-title" data-i18n="data">Data</div>
       <div class="row2">
-        <button class="btn" id="jump-fi">FINLAND</button>
-        <button class="btn" id="jump-ua">UKRAINE</button>
-      </div>
-      <div class="sec-title">Data</div>
-      <div class="row2">
-        <button class="btn" id="btn-export">EXPORT</button>
-        <button class="btn" id="btn-import">IMPORT</button>
+        <button class="btn" id="btn-export" data-i18n="export">EXPORT</button>
+        <button class="btn" id="btn-import" data-i18n="import">IMPORT</button>
       </div>
       <input type="file" id="file-input" accept=".geojson,.json" style="display:none">
-      <button class="btn danger" id="btn-clear">CLEAR ALL</button>
-      <div class="sec-title">Markers</div>
+      <button class="btn danger" id="btn-clear" data-i18n="clearAll">CLEAR ALL</button>
+      <div class="sec-title" data-i18n="markers">Markers</div>
       <div id="marker-list"></div>
     </aside>
     <main>
       <div id="map"></div>
-      <div id="statusbar">
-        <span id="sb-coords">—</span>
-        <span class="right" id="sb-mode">VIEW MODE</span>
-      </div>
+      <div id="statusbar"><span id="sb-coords">—</span><span class="right" id="sb-mode" data-i18n="viewMode">VIEW MODE</span></div>
     </main>
   </div>
 </div>
-<div id="overlay">
-  <div>MAP ENGINE FAILED TO LOAD</div>
-  <div style="color:var(--muted)">Leaflet could not load. Check internet connection.</div>
-</div>
-<script src="vendor/leaflet.js"
-        onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
+<div id="overlay"><div data-i18n="mapFail">MAP ENGINE FAILED TO LOAD</div></div>
+<script src="vendor/leaflet.js" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script>
 'use strict';
-if (typeof L === 'undefined') {
-  document.getElementById('overlay').style.display = 'flex';
-  throw new Error('Leaflet failed to load');
-}
-const CATEGORIES = [
-  { id:'friendly', label:'FRIENDLY / ALLIED',   ru:'',                       color:'#4f8ef7' },
-  { id:'opposing', label:'REPORTED OPPOSING',   ru:'',                       color:'#ff4d5a' },
-  { id:'vehicle',  label:'VEHICLE OBSERVATION', ru:'',                       color:'#ff9f43' },
-  { id:'trench',   label:'TRENCH',              ru:'Окоп',                   color:'#b0793c' },
-  { id:'dugout',   label:'DUGOUT',              ru:'Блиндаж',                color:'#8c6137' },
-  { id:'bunker',   label:'BUNKER',              ru:'Бункер',                 color:'#9aa0a6' },
-  { id:'fort',     label:'FORTIFICATION',       ru:'Укрепление',             color:'#b07cdb' },
-  { id:'defpos',   label:'DEFENSIVE POSITION',  ru:'Оборонительная позиция', color:'#d3a326' },
-  { id:'opost',    label:'OBSERVATION POST',    ru:'Наблюдательный пункт',   color:'#38bdb3' },
-  { id:'civilian', label:'CIVILIAN INFRA',      ru:'',                       color:'#5a8c6d' },
-  { id:'danger',   label:'DANGER AREA',         ru:'',                       color:'#e03131' },
-  { id:'aoi',      label:'AREA OF INTEREST',    ru:'',                       color:'#f0b429' },
-  { id:'drone',    label:'DRONE',               ru:'',                       color:'#22d3ee' },
-];
-const catOf = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
-const STORAGE_KEY = 'dv-sitrep-markers-v1';
-let markers = [];
-try {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (raw) markers = JSON.parse(raw);
-  if (!Array.isArray(markers)) markers = [];
-} catch (e) { markers = []; }
-function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(markers)); } catch (e) {} }
-const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([55.0, 25.0], 5);
-const LAYERS = {
-  dark: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 20, attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-  }),
-  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19, attribution: 'Tiles &copy; Esri'
-  }),
-  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
-  })
+if (typeof L === 'undefined') { document.getElementById('overlay').style.display='flex'; throw new Error('Leaflet failed'); }
+
+const I18N = {
+  en: {
+    title:'DV TACTICAL', subtitle:'SITREP · GEO OVERLAY',
+    markerCategory:'Marker category', markerName:'Marker name', markerNamePh:'e.g. OP-1',
+    addModeOff:'+ ADD MARKER MODE: OFF', addModeOn:'● ADD MARKER MODE: ON',
+    baseLayer:'Base layer', jumpTo:'Jump to', data:'Data', markers:'Markers',
+    export:'EXPORT', import:'IMPORT', clearAll:'CLEAR ALL',
+    finland:'FINLAND', ukraine:'UKRAINE', russia:'RUSSIA',
+    layerDark:'Dark Tactical', layerSat:'Satellite', layerOsm:'OpenStreetMap',
+    viewMode:'VIEW MODE', addMode:'ADD MARKER MODE',
+    noMarkers:'NO MARKERS', marker:'MARKER', markersPl:'MARKERS',
+    rename:'RENAME', del:'DELETE', imported:'Imported', importFailed:'Import failed',
+    confirmDel:'Delete marker', confirmClear:'Delete ALL', mapFail:'MAP ENGINE FAILED TO LOAD',
+    cats: {
+      friendly:'FRIENDLY / ALLIED', opposing:'REPORTED OPPOSING', vehicle:'VEHICLE OBSERVATION',
+      trench:'TRENCH', dugout:'DUGOUT', bunker:'BUNKER', fort:'FORTIFICATION',
+      defpos:'DEFENSIVE POSITION', opost:'OBSERVATION POST', civilian:'CIVILIAN INFRA',
+      danger:'DANGER AREA', aoi:'AREA OF INTEREST', drone:'DRONE'
+    },
+    ru: { trench:'Окоп', dugout:'Блиндаж', bunker:'Бункер', fort:'Укрепление', defpos:'Оборонительная позиция', opost:'Наблюдательный пункт' }
+  },
+  fi: {
+    title:'DV TAKTINEN', subtitle:'SITREP · GEO PEITE',
+    markerCategory:'Merkkikategoria', markerName:'Merkin nimi', markerNamePh:'esim. OP-1',
+    addModeOff:'+ LISÄÄ MERKKI: POIS', addModeOn:'● LISÄÄ MERKKI: PÄÄLLÄ',
+    baseLayer:'Taustakartta', jumpTo:'Siirry', data:'Data', markers:'Merkit',
+    export:'VIE', import:'Tuo', clearAll:'POISTA KAIKKI',
+    finland:'SUOMI', ukraine:'UKRAINA', russia:'VENÄJÄ',
+    layerDark:'Taktinen tumma', layerSat:'Satelliitti', layerOsm:'OpenStreetMap',
+    viewMode:'KATSELUTILA', addMode:'LISÄYSTILA',
+    noMarkers:'EI MERKKEJÄ', marker:'MERKKI', markersPl:'MERKKIÄ',
+    rename:'NIMEÄ', del:'POISTA', imported:'Tuotu', importFailed:'Tuonti epäonnistui',
+    confirmDel:'Poista merkki', confirmClear:'Poista KAIKKI', mapFail:'KARTTAMOOTTORI EI LATAUTUNUT',
+    cats: {
+      friendly:'OMA / LIITTOLAINEN', opposing:'RAPORTOITU VASTUSTAJA', vehicle:'AJONEUVOHAVAINTO',
+      trench:'JUOKSUHAUTA', dugout:'KORSU', bunker:'BUNKERI', fort:'LINNOITE',
+      defpos:'PUOLUSTUSASEMA', opost:'TARKKAILUPISTE', civilian:'SIVIILI-INFRA',
+      danger:'VAARA-ALUE', aoi:'KIINNOSTAVA ALUE', drone:'LENNOKKI'
+    },
+    ru: { trench:'Окоп', dugout:'Блиндаж', bunker:'Бункер', fort:'Укрепление', defpos:'Оборонительная позиция', opost:'Наблюдательный пункт' }
+  },
+  uk: {
+    title:'DV ТАКТИЧНИЙ', subtitle:'SITREP · ГЕО ШАР',
+    markerCategory:'Категорія маркера', markerName:'Назва маркера', markerNamePh:'напр. OP-1',
+    addModeOff:'+ ДОДАТИ МАРКЕР: ВИКЛ', addModeOn:'● ДОДАТИ МАРКЕР: УВІМК',
+    baseLayer:'Базова карта', jumpTo:'Перейти', data:'Дані', markers:'Маркери',
+    export:'ЕКСПОРТ', import:'ІМПОРТ', clearAll:'ОЧИСТИТИ ВСЕ',
+    finland:'ФІНЛЯНДІЯ', ukraine:'УКРАЇНА', russia:'РОСІЯ',
+    layerDark:'Тактична темна', layerSat:'Супутник', layerOsm:'OpenStreetMap',
+    viewMode:'РЕЖИМ ПЕРЕГЛЯДУ', addMode:'РЕЖИМ ДОДАВАННЯ',
+    noMarkers:'НЕМАЄ МАРКЕРІВ', marker:'МАРКЕР', markersPl:'МАРКЕРІВ',
+    rename:'ПЕРЕЙМЕНУВАТИ', del:'ВИДАЛИТИ', imported:'Імпортовано', importFailed:'Помилка імпорту',
+    confirmDel:'Видалити маркер', confirmClear:'Видалити ВСЕ', mapFail:'РУШІЙ КАРТИ НЕ ЗАВАНТАЖЕНО',
+    cats: {
+      friendly:'ДРУЖНІЙ / СОЮЗНИЙ', opposing:'ПОВІДОМЛЕНИЙ ПРОТИВНИК', vehicle:'СПОСТЕРЕЖЕННЯ ТРАНСПОРТУ',
+      trench:'ОКОП', dugout:'БЛІНДАЖ', bunker:'БУНКЕР', fort:'УКРІПЛЕННЯ',
+      defpos:'ОБОРОННА ПОЗИЦІЯ', opost:'СПОСТЕРЕЖНИЙ ПУНКТ', civilian:'ЦИВІЛЬНА ІНФРАСТРУКТУРА',
+      danger:'НЕБЕЗПЕЧНА ЗОНА', aoi:'ЗОНА ІНТЕРЕСУ', drone:'ДРОН'
+    },
+    ru: { trench:'Окоп', dugout:'Бліндаж', bunker:'Бункер', fort:'Укріплення', defpos:'Оборонна позиція', opost:'Спостережний пункт' }
+  }
+};
+
+const CAT_IDS = ['friendly','opposing','vehicle','trench','dugout','bunker','fort','defpos','opost','civilian','danger','aoi','drone'];
+const CAT_COLORS = { friendly:'#4f8ef7', opposing:'#ff4d5a', vehicle:'#ff9f43', trench:'#b0793c', dugout:'#8c6137', bunker:'#9aa0a6', fort:'#b07cdb', defpos:'#d3a326', opost:'#38bdb3', civilian:'#5a8c6d', danger:'#e03131', aoi:'#f0b429', drone:'#22d3ee' };
+
+let lang = 'en';
+try { const saved = localStorage.getItem('dv-sitrep-lang'); if (saved && I18N[saved]) lang = saved; } catch(e){}
+const T = () => I18N[lang];
+const catLabel = (id) => { const l = T(); const en = l.cats[id] || id; const ru = l.ru[id]; return ru ? en + ' · ' + ru : en; };
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const STORAGE_KEY='dv-sitrep-markers-v1';
+let markers=[]; try { markers = JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]'); if(!Array.isArray(markers)) markers=[]; } catch(e){}
+const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(markers))}catch(e){}};
+
+const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([55.0,25.0],5);
+const LAYERS={
+  dark:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'}),
+  sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}),
+  osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'})
 };
 LAYERS.dark.addTo(map);
-document.getElementById('layer-select').addEventListener('change', (e) => {
-  Object.values(LAYERS).forEach(l => map.removeLayer(l));
-  (LAYERS[e.target.value] || LAYERS.dark).addTo(map);
-});
-const markerLayer = L.layerGroup().addTo(map);
-const markerMap = new Map();
-const catSelect = document.getElementById('cat-select');
-CATEGORIES.forEach(c => {
-  const opt = document.createElement('option');
-  opt.value = c.id;
-  opt.textContent = c.label + (c.ru ? ' — ' + c.ru : '');
-  catSelect.appendChild(opt);
-});
-catSelect.value = 'aoi';
-let addMode = false;
-const addToggle = document.getElementById('add-toggle');
-function setAddMode(v) {
-  addMode = v;
-  addToggle.classList.toggle('active', v);
-  addToggle.textContent = v ? '● ADD MARKER MODE: ON' : '+ ADD MARKER MODE: OFF';
-  document.getElementById('sb-mode').textContent = v ? 'ADD MARKER MODE' : 'VIEW MODE';
+document.getElementById('layer-select').addEventListener('change',e=>{Object.values(LAYERS).forEach(l=>map.removeLayer(l));(LAYERS[e.target.value]||LAYERS.dark).addTo(map);});
+
+const markerLayer=L.layerGroup().addTo(map);
+const markerMap=new Map();
+
+function rebuildCatOptions(){
+  const sel=document.getElementById('cat-select');
+  const prev=sel.value;
+  sel.innerHTML='';
+  CAT_IDS.forEach(id=>{ const opt=document.createElement('option'); opt.value=id; opt.textContent=catLabel(id); sel.appendChild(opt); });
+  sel.value = prev && CAT_IDS.includes(prev) ? prev : 'aoi';
+}
+
+let addMode=false;
+const addToggle=document.getElementById('add-toggle');
+function setAddMode(v){
+  addMode=v;
+  addToggle.classList.toggle('active',v);
+  addToggle.textContent = v ? T().addModeOn : T().addModeOff;
+  document.getElementById('sb-mode').textContent = v ? T().addMode : T().viewMode;
   document.body.style.cursor = v ? 'crosshair' : '';
 }
-addToggle.addEventListener('click', () => setAddMode(!addMode));
-map.on('click', (e) => {
-  if (!addMode) return;
-  const nameInput = document.getElementById('name-input');
-  const m = {
-    id: 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-    lat: e.latlng.lat, lng: e.latlng.lng,
-    cat: catSelect.value,
-    name: nameInput.value.trim() || catOf(catSelect.value).label.split(' ')[0],
-    desc: '', ts: Date.now()
-  };
-  markers.push(m);
-  save();
-  drawMarker(m);
-  refreshList();
-  nameInput.value = '';
+addToggle.addEventListener('click',()=>setAddMode(!addMode));
+
+map.on('click',e=>{
+  if(!addMode) return;
+  const ni=document.getElementById('name-input');
+  const cat=document.getElementById('cat-select').value;
+  const m={ id:'m-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),
+    lat:e.latlng.lat, lng:e.latlng.lng, cat, name:ni.value.trim()||catLabel(cat).split(' ')[0], desc:'', ts:Date.now() };
+  markers.push(m); save(); drawMarker(m); refreshList();
+  ni.value='';
 });
-function drawMarker(m) {
-  const c = catOf(m.cat);
-  const icon = L.divIcon({
-    className: '',
-    html: '<div style="width:16px;height:16px;background:' + c.color + ';border:2px solid #0a0e0a;box-shadow:0 0 0 1px ' + c.color + ';"></div>',
-    iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -10]
-  });
-  const mk = L.marker([m.lat, m.lng], { icon, draggable: true });
-  mk.on('dragend', () => {
-    const p = mk.getLatLng();
-    m.lat = p.lat; m.lng = p.lng;
-    save(); refreshList();
-  });
-  mk.bindPopup(() => markerPopupHtml(m), { closeButton: true, autoPan: true });
-  mk.on('popupopen', () => {
-    const root = document.querySelector('.leaflet-popup-content');
-    if (!root) return;
-    const editBtn = root.querySelector('[data-dv-edit]');
-    const delBtn = root.querySelector('[data-dv-del]');
-    if (editBtn) editBtn.onclick = () => {
-      const nn = prompt('Marker name:', m.name);
-      if (nn === null) return;
-      m.name = nn.trim() || m.name;
-      save(); refreshList(); mk.closePopup();
-    };
-    if (delBtn) delBtn.onclick = () => {
-      if (!confirm('Delete marker "' + m.name + '"?')) return;
-      markers = markers.filter(x => x.id !== m.id);
-      save(); markerLayer.removeLayer(mk); markerMap.delete(m.id); refreshList();
-    };
+
+function drawMarker(m){
+  const col=CAT_COLORS[m.cat]||'#f0b429';
+  const icon=L.divIcon({className:'',html:'<div style="width:16px;height:16px;background:'+col+';border:2px solid #0a0e0a;box-shadow:0 0 0 1px '+col+';"></div>',iconSize:[16,16],iconAnchor:[8,8],popupAnchor:[0,-10]});
+  const mk=L.marker([m.lat,m.lng],{icon,draggable:true});
+  mk.on('dragend',()=>{const p=mk.getLatLng(); m.lat=p.lat; m.lng=p.lng; save(); refreshList();});
+  mk.bindPopup(()=>markerPopupHtml(m),{closeButton:true,autoPan:true});
+  mk.on('popupopen',()=>{
+    const root=document.querySelector('.leaflet-popup-content'); if(!root) return;
+    const e=root.querySelector('[data-dv-edit]'); const d=root.querySelector('[data-dv-del]');
+    if(e) e.onclick=()=>{ const nn=prompt(T().markerName+':',m.name); if(nn===null) return; m.name=nn.trim()||m.name; save(); refreshList(); mk.closePopup(); };
+    if(d) d.onclick=()=>{ if(!confirm(T().confirmDel+' "'+m.name+'"?')) return; markers=markers.filter(x=>x.id!==m.id); save(); markerLayer.removeLayer(mk); markerMap.delete(m.id); refreshList(); };
   });
   mk.addTo(markerLayer);
-  markerMap.set(m.id, mk);
+  markerMap.set(m.id,mk);
 }
-function markerPopupHtml(m) {
-  const c = catOf(m.cat);
-  return '<div class="popup-cat" style="color:' + c.color + '">' + c.label + (c.ru ? ' · ' + c.ru : '') + '</div>'
-    + '<div class="popup-name">' + esc(m.name) + '</div>'
-    + '<div class="popup-desc">' + esc(m.desc || '—') + '</div>'
-    + '<div class="popup-coords">' + m.lat.toFixed(5) + ', ' + m.lng.toFixed(5) + '</div>'
-    + '<div class="popup-actions"><button data-dv-edit>RENAME</button><button data-dv-del class="danger">DELETE</button></div>';
+
+function markerPopupHtml(m){
+  const col=CAT_COLORS[m.cat]||'#f0b429';
+  return '<div class="popup-cat" style="color:'+col+'">'+esc(catLabel(m.cat))+'</div>'
+    +'<div class="popup-name">'+esc(m.name)+'</div>'
+    +'<div class="popup-desc">'+esc(m.desc||'—')+'</div>'
+    +'<div class="popup-coords">'+m.lat.toFixed(5)+', '+m.lng.toFixed(5)+'</div>'
+    +'<div class="popup-actions"><button data-dv-edit>'+T().rename+'</button><button data-dv-del class="danger">'+T().del+'</button></div>';
 }
-function refreshList() {
-  const list = document.getElementById('marker-list');
-  document.getElementById('hdr-count').textContent = markers.length + ' MARKER' + (markers.length === 1 ? '' : 'S');
-  if (!markers.length) { list.innerHTML = '<div class="empty">NO MARKERS</div>'; return; }
-  list.innerHTML = markers.map(m => {
-    const c = catOf(m.cat);
-    return '<div class="m-item" data-id="' + m.id + '"><span class="m-dot" style="background:' + c.color + '"></span><span class="m-name">' + esc(m.name) + '</span><button class="m-del" data-del="' + m.id + '" title="Delete">✕</button></div>';
+
+function refreshList(){
+  const list=document.getElementById('marker-list');
+  document.getElementById('hdr-count').textContent = markers.length + ' ' + (markers.length===1 ? T().marker : T().markersPl);
+  if(!markers.length){ list.innerHTML='<div class="empty">'+T().noMarkers+'</div>'; return; }
+  list.innerHTML = markers.map(m=>{
+    const col=CAT_COLORS[m.cat]||'#f0b429';
+    return '<div class="m-item" data-id="'+m.id+'"><span class="m-dot" style="background:'+col+'"></span><span class="m-name">'+esc(m.name)+'</span><button class="m-del" data-del="'+m.id+'" title="'+T().del+'">✕</button></div>';
   }).join('');
-  list.querySelectorAll('.m-item').forEach(el => {
-    el.addEventListener('click', (e) => {
-      if (e.target.dataset.del) return;
-      const m = markers.find(x => x.id === el.dataset.id);
-      if (m) map.flyTo([m.lat, m.lng], Math.max(map.getZoom(), 10), { duration: 0.5 });
+  list.querySelectorAll('.m-item').forEach(el=>{
+    el.addEventListener('click',ev=>{
+      if(ev.target.dataset.del) return;
+      const m=markers.find(x=>x.id===el.dataset.id);
+      if(m) map.flyTo([m.lat,m.lng],Math.max(map.getZoom(),10),{duration:.5});
     });
   });
-  list.querySelectorAll('[data-del]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const id = btn.dataset.del;
-      markers = markers.filter(x => x.id !== id);
-      save();
-      const mk = markerMap.get(id);
-      if (mk) { markerLayer.removeLayer(mk); markerMap.delete(id); }
+  list.querySelectorAll('[data-del]').forEach(b=>{
+    b.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      const id=b.dataset.del;
+      markers=markers.filter(x=>x.id!==id); save();
+      const mk=markerMap.get(id); if(mk){ markerLayer.removeLayer(mk); markerMap.delete(id); }
       refreshList();
     });
   });
 }
-map.on('mousemove', (e) => {
-  document.getElementById('sb-coords').textContent = e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5);
-});
-map.on('zoomend', () => {
-  document.getElementById('sb-coords').textContent = 'ZOOM ' + map.getZoom();
-});
-document.getElementById('jump-fi').onclick = () => map.setView([64.0, 26.0], 5);
-document.getElementById('jump-ua').onclick = () => map.setView([49.0, 32.0], 6);
-document.getElementById('btn-export').onclick = () => {
-  const fc = {
-    type: 'FeatureCollection',
-    features: markers.map(m => ({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [m.lng, m.lat] },
-      properties: { id: m.id, name: m.name, category: m.cat, description: m.desc, timestamp: new Date(m.ts).toISOString() }
-    }))
-  };
-  const blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'dv-tactical-' + new Date().toISOString().slice(0, 10) + '.geojson';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(a.href);
+
+map.on('mousemove',e=>{ document.getElementById('sb-coords').textContent = e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5); });
+map.on('zoomend',()=>{ document.getElementById('sb-coords').textContent='ZOOM '+map.getZoom(); });
+
+document.getElementById('jump-fi').onclick=()=>map.setView([64.0,26.0],5);
+document.getElementById('jump-ua').onclick=()=>map.setView([49.0,32.0],6);
+document.getElementById('jump-ru').onclick=()=>map.setView([58.0,60.0],4);
+
+document.getElementById('btn-export').onclick=()=>{
+  const fc={type:'FeatureCollection',features:markers.map(m=>({type:'Feature',geometry:{type:'Point',coordinates:[m.lng,m.lat]},properties:{id:m.id,name:m.name,category:m.cat,description:m.desc,timestamp:new Date(m.ts).toISOString()}}))};
+  const blob=new Blob([JSON.stringify(fc,null,2)],{type:'application/geo+json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='dv-tactical-'+new Date().toISOString().slice(0,10)+'.geojson';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
 };
-const fileInput = document.getElementById('file-input');
-document.getElementById('btn-import').onclick = () => fileInput.click();
-fileInput.addEventListener('change', () => {
-  const f = fileInput.files && fileInput.files[0];
-  if (!f) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    try {
-      const data = JSON.parse(rd.result);
-      const feats = data.type === 'FeatureCollection' ? data.features : [data];
-      let added = 0;
-      for (const ft of feats) {
-        if (!ft.geometry || ft.geometry.type !== 'Point') continue;
-        const lng = ft.geometry.coordinates[0];
-        const lat = ft.geometry.coordinates[1];
-        const p = ft.properties || {};
-        const catId = CATEGORIES.find(c => c.id === (p.category || p.cat)) ? (p.category || p.cat) : 'aoi';
-        const m = { id: 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-          lat, lng, cat: catId, name: p.name || 'IMPORTED', desc: p.description || '', ts: Date.now() };
-        markers.push(m);
-        drawMarker(m);
-        added++;
+const fileInput=document.getElementById('file-input');
+document.getElementById('btn-import').onclick=()=>fileInput.click();
+fileInput.addEventListener('change',()=>{
+  const f=fileInput.files&&fileInput.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const data=JSON.parse(rd.result);
+      const feats=data.type==='FeatureCollection'?data.features:[data];
+      let added=0;
+      for(const ft of feats){
+        if(!ft.geometry||ft.geometry.type!=='Point') continue;
+        const lng=ft.geometry.coordinates[0], lat=ft.geometry.coordinates[1];
+        const p=ft.properties||{};
+        const catId=CAT_IDS.includes(p.category||p.cat)?(p.category||p.cat):'aoi';
+        const m={id:'m-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),lat,lng,cat:catId,name:p.name||'IMPORTED',desc:p.description||'',ts:Date.now()};
+        markers.push(m); drawMarker(m); added++;
       }
-      save(); refreshList();
-      alert('Imported ' + added + ' marker' + (added === 1 ? '' : 's'));
-    } catch (err) { alert('Import failed: ' + err.message); }
-    fileInput.value = '';
+      save(); refreshList(); alert(T().imported+': '+added);
+    }catch(err){ alert(T().importFailed+': '+err.message); }
+    fileInput.value='';
   };
   rd.readAsText(f);
 });
-document.getElementById('btn-clear').onclick = () => {
-  if (!markers.length) return;
-  if (!confirm('Delete ALL ' + markers.length + ' markers?')) return;
-  markers = [];
-  save(); markerLayer.clearLayers(); markerMap.clear(); refreshList();
+document.getElementById('btn-clear').onclick=()=>{
+  if(!markers.length) return;
+  if(!confirm(T().confirmClear+' ('+markers.length+')?')) return;
+  markers=[]; save(); markerLayer.clearLayers(); markerMap.clear(); refreshList();
 };
-function esc(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function applyLang(){
+  const l=T();
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.dataset.i18n; if(k in l && typeof l[k]==='string') el.textContent=l[k]; });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{ const k=el.dataset.i18nPlaceholder; if(k in l) el.placeholder=l[k]; });
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
+  rebuildCatOptions();
+  setAddMode(addMode);
+  refreshList();
+  markerMap.forEach((mk,id)=>{ const m=markers.find(x=>x.id===id); if(m) mk.setPopupContent(markerPopupHtml(m)); });
 }
+
+document.querySelectorAll('.lang-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    lang=b.dataset.lang;
+    try{ localStorage.setItem('dv-sitrep-lang',lang); }catch(e){}
+    applyLang();
+  });
+});
+
+rebuildCatOptions();
 markers.forEach(drawMarker);
-refreshList();
-setAddMode(false);
+applyLang();
 </script>
 </body>
 </html>
