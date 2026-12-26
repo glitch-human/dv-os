@@ -1,164 +1,365 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <title>DV-MAP // TACTICAL SITUATION</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
-  <link rel="stylesheet" href="https://unpkg.com" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: monospace; }
-    body { background: #0a0d0b; color: #d4d8d2; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    #topbar {
-      height: 36px; background: #0e1310; border-bottom: 1px solid #263329;
-      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 12px;
-    }
-    .brand { color: #d97706; font-weight: bold; }
-    #main { display: flex; flex: 1; overflow: hidden; }
-    #sidebar {
-      width: 260px; background: #0c100e; border-right: 1px solid #263329;
-      padding: 10px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
-    }
-    h3 { font-size: 11px; color: #a3b18a; border-bottom: 1px solid #1e2921; padding-bottom: 4px; letter-spacing: 1px; }
-    button {
-      background: #131915; color: #d4d8d2; border: 1px solid #2c3a30;
-      padding: 8px; text-align: left; cursor: pointer; font-size: 11px; display: flex; align-items: center; gap: 8px;
-    }
-    button:hover, button.active { border-color: #d97706; color: #fbbf24; background: #1a211c; }
-    .dot { width: 10px; height: 10px; display: inline-block; }
-    .blue { background: #2A81CB; }
-    .red { background: #CB2B3E; }
-    .orange { background: #CB8427; }
-    .green { background: #2AAD27; }
-    #map { flex: 1; background: #070908; }
-    #log {
-      flex: 1; background: #070a08; border: 1px solid #1e2921; padding: 6px;
-      font-size: 10px; color: #8fa393; overflow-y: auto; line-height: 1.4;
-    }
-    .leaflet-tile-pane { filter: brightness(0.82) contrast(1.12); }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DV TACTICAL — SITREP</title>
+<link rel="stylesheet" href="vendor/leaflet.css"
+      onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'">
+<style>
+  :root {
+    --bg:#0a0e0a; --bg-2:#0d110d; --surface:#12180f; --surface-2:#181f14;
+    --border:#2a3326; --border-hi:#3d4a36;
+    --text:#d8dccf; --muted:#889078; --dim:#555c48;
+    --accent:#f0b429; --accent-2:#8fa655; --danger:#ff4d5a;
+    --mono:'JetBrains Mono','Courier New',monospace;
+    --disp:'Barlow Condensed','Arial Narrow',sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; overflow:hidden; background:var(--bg); color:var(--text);
+    font-family:'Inter',system-ui,sans-serif; font-size:14px; }
+  #app { display:flex; flex-direction:column; height:100%; }
+  header { height:42px; background:rgba(10,14,10,.97); border-bottom:2px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; padding:0 14px; position:relative; }
+  header::after { content:''; position:absolute; bottom:-2px; left:0; width:120px; height:2px; background:var(--accent); }
+  .h-left { display:flex; align-items:center; gap:12px; }
+  .logo { font-family:var(--disp); font-weight:700; letter-spacing:.16em; font-size:1rem; text-transform:uppercase; }
+  .logo::before { content:'◤ '; color:var(--accent); }
+  .sub { font-family:var(--mono); font-size:.64rem; color:var(--dim); letter-spacing:.12em; text-transform:uppercase; }
+  .h-right { font-family:var(--mono); font-size:.68rem; color:var(--accent); letter-spacing:.08em; }
+  #layout { flex:1; display:flex; min-height:0; }
+  #sidebar { width:250px; background:var(--bg-2); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; padding:12px; gap:10px; overflow-y:auto; flex-shrink:0; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label { font-family:var(--mono); font-size:.58rem; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .field select, .field input { background:var(--surface); border:1px solid var(--border-hi); color:var(--text);
+    padding:7px 8px; font-family:var(--mono); font-size:.72rem; outline:none; width:100%; }
+  .field select:focus, .field input:focus { border-color:var(--accent); }
+  .btn { background:transparent; border:1px solid var(--border-hi); color:var(--muted);
+    padding:8px 10px; font-family:var(--mono); font-size:.64rem; font-weight:700;
+    letter-spacing:.1em; text-transform:uppercase; cursor:pointer; transition:all .12s; width:100%; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn.active { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .btn.danger:hover { border-color:var(--danger); color:var(--danger); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .sec-title { font-family:var(--mono); font-size:.6rem; letter-spacing:.14em; color:var(--accent);
+    text-transform:uppercase; padding-bottom:4px; border-bottom:1px dashed var(--border); margin-top:4px; }
+  #marker-list { display:flex; flex-direction:column; gap:4px; }
+  .m-item { display:flex; align-items:center; gap:8px; padding:6px 8px; background:var(--surface);
+    border:1px solid var(--border); cursor:pointer; }
+  .m-item:hover { background:var(--surface-2); border-color:var(--border-hi); }
+  .m-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+  .m-name { font-family:var(--mono); font-size:.66rem; text-transform:uppercase; color:var(--text);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .m-del { background:none; border:none; color:var(--dim); cursor:pointer; font-family:var(--mono); font-size:.7rem; padding:0 2px; }
+  .m-del:hover { color:var(--danger); }
+  .empty { font-family:var(--mono); font-size:.6rem; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; padding:10px 0; text-align:center; }
+  main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #map { flex:1; background:#0a0e0a; }
+  #statusbar { height:26px; background:rgba(10,14,10,.97); border-top:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; padding:0 12px;
+    font-family:var(--mono); font-size:.62rem; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
+  #statusbar .right { color:var(--accent); }
+  .leaflet-container { background:#0a0e0a; font-family:var(--mono); }
+  .leaflet-control-attribution { background:rgba(10,14,10,.8) !important; color:var(--dim) !important; font-size:9px !important; }
+  .leaflet-control-attribution a { color:var(--muted) !important; }
+  .leaflet-bar a { background:var(--surface) !important; color:var(--text) !important; border-color:var(--border) !important; }
+  .leaflet-bar a:hover { background:var(--surface-2) !important; color:var(--accent) !important; }
+  .leaflet-popup-content-wrapper { background:var(--surface); color:var(--text); border-radius:0; border:1px solid var(--accent); }
+  .leaflet-popup-tip { background:var(--accent); }
+  .leaflet-popup-content { margin:12px 14px; font-family:var(--mono); font-size:.7rem; min-width:180px; }
+  .popup-cat { font-size:.6rem; letter-spacing:.1em; font-weight:700; margin-bottom:4px; }
+  .popup-name { font-family:var(--disp); font-size:.95rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
+  .popup-desc { color:var(--muted); margin-bottom:6px; }
+  .popup-coords { color:var(--dim); font-size:.6rem; margin-bottom:8px; }
+  .popup-actions { display:flex; gap:6px; }
+  .popup-actions button { flex:1; background:transparent; border:1px solid var(--border-hi); color:var(--muted);
+    font-family:var(--mono); font-size:.58rem; padding:4px 6px; cursor:pointer; text-transform:uppercase; letter-spacing:.08em; }
+  .popup-actions button:hover { border-color:var(--accent); color:var(--accent); }
+  .popup-actions button.danger:hover { border-color:var(--danger); color:var(--danger); }
+  #overlay { position:fixed; inset:0; background:var(--bg); display:none; align-items:center; justify-content:center;
+    flex-direction:column; gap:12px; z-index:9999; font-family:var(--mono); color:var(--danger); font-size:.8rem; text-align:center; padding:24px; }
+</style>
 </head>
 <body>
-  <div id="topbar">
-    <div><span class="brand">// DV-MAP</span> | TACTICAL POSITION & DRONE OVERLAY</div>
-    <div id="coords">LAT: 00.00000 | LON: 00.00000</div>
-    <div id="zulu">UTC: --:--:--Z</div>
-  </div>
-
-  <div id="main">
-    <div id="sidebar">
-      <h3>// PLACE MARKERS</h3>
-      <button onclick="selectPin('blue', 'ALLY', this)"><span class="dot blue"></span> [01] ALLY (BLUE)</button>
-      <button onclick="selectPin('red', 'ENEMY', this)"><span class="dot red"></span> [02] ENEMY (RED)</button>
-      <button onclick="selectPin('orange', 'BLINDAGE / BUNKER', this)"><span class="dot orange"></span> [03] BLINDAGE / BUNKER</button>
-      <button onclick="selectPin('green', 'DRONE / UAV', this)"><span class="dot green"></span> [04] DRONE TRACK</button>
-      <button onclick="selectPin(null, '', this)">[00] CANCEL SELECTION</button>
-
-      <h3>// MISSION OVERLAY</h3>
-      <button onclick="exportGeoJSON()">[SAVE] EXPORT .GEOJSON</button>
-      <button onclick="clearAll()">[WIPE] CLEAR ALL PINS</button>
-
-      <h3>// EVENT LOG</h3>
-      <div id="log">[SYS] DV-MAP READY.<br>[SYS] USE TOP-LEFT TOOLS TO DRAW TRENCHES & SECTORS.</div>
+<div id="app">
+  <header>
+    <div class="h-left">
+      <div class="logo">DV TACTICAL</div>
+      <div class="sub">SITREP · GEO OVERLAY</div>
     </div>
-    <div id="map"></div>
+    <div class="h-right" id="hdr-count">0 MARKERS</div>
+  </header>
+  <div id="layout">
+    <aside id="sidebar">
+      <div class="field">
+        <label>Marker category</label>
+        <select id="cat-select"></select>
+      </div>
+      <div class="field">
+        <label>Marker name</label>
+        <input id="name-input" placeholder="e.g. OP-1" autocomplete="off">
+      </div>
+      <button class="btn" id="add-toggle">+ ADD MARKER MODE: OFF</button>
+      <div class="sec-title">Base layer</div>
+      <div class="field">
+        <select id="layer-select">
+          <option value="dark">Dark Tactical</option>
+          <option value="sat">Satellite</option>
+          <option value="osm">OpenStreetMap</option>
+        </select>
+      </div>
+      <div class="sec-title">Jump to</div>
+      <div class="row2">
+        <button class="btn" id="jump-fi">FINLAND</button>
+        <button class="btn" id="jump-ua">UKRAINE</button>
+      </div>
+      <div class="sec-title">Data</div>
+      <div class="row2">
+        <button class="btn" id="btn-export">EXPORT</button>
+        <button class="btn" id="btn-import">IMPORT</button>
+      </div>
+      <input type="file" id="file-input" accept=".geojson,.json" style="display:none">
+      <button class="btn danger" id="btn-clear">CLEAR ALL</button>
+      <div class="sec-title">Markers</div>
+      <div id="marker-list"></div>
+    </aside>
+    <main>
+      <div id="map"></div>
+      <div id="statusbar">
+        <span id="sb-coords">—</span>
+        <span class="right" id="sb-mode">VIEW MODE</span>
+      </div>
+    </main>
   </div>
-
-  <script src="https://unpkg.com"></script>
-  <script src="https://unpkg.com"></script>
-  <script>
-    const map = L.map('map').setView([62.241, 24.709], 12);
-    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-      maxZoom: 17,
-      attribution: 'OpenTopoMap'
-    }).addTo(map);
-
-    const makeIcon = (color) => new L.Icon({
-      iconUrl: `https://githubusercontent.com{color}.png`,
-      shadowUrl: 'https://cloudflare.com',
-      iconSize: [25, 41],
-      iconAnchor: [12, 41],
-      popupAnchor: [1, -34],
-      shadowSize: [41, 41]
-    });
-
-    const icons = {
-      blue: makeIcon('blue'),
-      red: makeIcon('red'),
-      orange: makeIcon('orange'),
-      green: makeIcon('green')
+</div>
+<div id="overlay">
+  <div>MAP ENGINE FAILED TO LOAD</div>
+  <div style="color:var(--muted)">Leaflet could not load. Check internet connection.</div>
+</div>
+<script src="vendor/leaflet.js"
+        onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
+<script>
+'use strict';
+if (typeof L === 'undefined') {
+  document.getElementById('overlay').style.display = 'flex';
+  throw new Error('Leaflet failed to load');
+}
+const CATEGORIES = [
+  { id:'friendly', label:'FRIENDLY / ALLIED',   ru:'',                       color:'#4f8ef7' },
+  { id:'opposing', label:'REPORTED OPPOSING',   ru:'',                       color:'#ff4d5a' },
+  { id:'vehicle',  label:'VEHICLE OBSERVATION', ru:'',                       color:'#ff9f43' },
+  { id:'trench',   label:'TRENCH',              ru:'Окоп',                   color:'#b0793c' },
+  { id:'dugout',   label:'DUGOUT',              ru:'Блиндаж',                color:'#8c6137' },
+  { id:'bunker',   label:'BUNKER',              ru:'Бункер',                 color:'#9aa0a6' },
+  { id:'fort',     label:'FORTIFICATION',       ru:'Укрепление',             color:'#b07cdb' },
+  { id:'defpos',   label:'DEFENSIVE POSITION',  ru:'Оборонительная позиция', color:'#d3a326' },
+  { id:'opost',    label:'OBSERVATION POST',    ru:'Наблюдательный пункт',   color:'#38bdb3' },
+  { id:'civilian', label:'CIVILIAN INFRA',      ru:'',                       color:'#5a8c6d' },
+  { id:'danger',   label:'DANGER AREA',         ru:'',                       color:'#e03131' },
+  { id:'aoi',      label:'AREA OF INTEREST',    ru:'',                       color:'#f0b429' },
+  { id:'drone',    label:'DRONE',               ru:'',                       color:'#22d3ee' },
+];
+const catOf = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
+const STORAGE_KEY = 'dv-sitrep-markers-v1';
+let markers = [];
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) markers = JSON.parse(raw);
+  if (!Array.isArray(markers)) markers = [];
+} catch (e) { markers = []; }
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(markers)); } catch (e) {} }
+const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([55.0, 25.0], 5);
+const LAYERS = {
+  dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 20, attribution: '&copy; OpenStreetMap &copy; CARTO'
+  }),
+  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Tiles &copy; Esri'
+  }),
+  osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+  })
+};
+LAYERS.dark.addTo(map);
+document.getElementById('layer-select').addEventListener('change', (e) => {
+  Object.values(LAYERS).forEach(l => map.removeLayer(l));
+  (LAYERS[e.target.value] || LAYERS.dark).addTo(map);
+});
+const markerLayer = L.layerGroup().addTo(map);
+const markerMap = new Map();
+const catSelect = document.getElementById('cat-select');
+CATEGORIES.forEach(c => {
+  const opt = document.createElement('option');
+  opt.value = c.id;
+  opt.textContent = c.label + (c.ru ? ' — ' + c.ru : '');
+  catSelect.appendChild(opt);
+});
+catSelect.value = 'aoi';
+let addMode = false;
+const addToggle = document.getElementById('add-toggle');
+function setAddMode(v) {
+  addMode = v;
+  addToggle.classList.toggle('active', v);
+  addToggle.textContent = v ? '● ADD MARKER MODE: ON' : '+ ADD MARKER MODE: OFF';
+  document.getElementById('sb-mode').textContent = v ? 'ADD MARKER MODE' : 'VIEW MODE';
+  document.body.style.cursor = v ? 'crosshair' : '';
+}
+addToggle.addEventListener('click', () => setAddMode(!addMode));
+map.on('click', (e) => {
+  if (!addMode) return;
+  const nameInput = document.getElementById('name-input');
+  const m = {
+    id: 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+    lat: e.latlng.lat, lng: e.latlng.lng,
+    cat: catSelect.value,
+    name: nameInput.value.trim() || catOf(catSelect.value).label.split(' ')[0],
+    desc: '', ts: Date.now()
+  };
+  markers.push(m);
+  save();
+  drawMarker(m);
+  refreshList();
+  nameInput.value = '';
+});
+function drawMarker(m) {
+  const c = catOf(m.cat);
+  const icon = L.divIcon({
+    className: '',
+    html: '<div style="width:16px;height:16px;background:' + c.color + ';border:2px solid #0a0e0a;box-shadow:0 0 0 1px ' + c.color + ';"></div>',
+    iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -10]
+  });
+  const mk = L.marker([m.lat, m.lng], { icon, draggable: true });
+  mk.on('dragend', () => {
+    const p = mk.getLatLng();
+    m.lat = p.lat; m.lng = p.lng;
+    save(); refreshList();
+  });
+  mk.bindPopup(() => markerPopupHtml(m), { closeButton: true, autoPan: true });
+  mk.on('popupopen', () => {
+    const root = document.querySelector('.leaflet-popup-content');
+    if (!root) return;
+    const editBtn = root.querySelector('[data-dv-edit]');
+    const delBtn = root.querySelector('[data-dv-del]');
+    if (editBtn) editBtn.onclick = () => {
+      const nn = prompt('Marker name:', m.name);
+      if (nn === null) return;
+      m.name = nn.trim() || m.name;
+      save(); refreshList(); mk.closePopup();
     };
-
-    const drawnItems = new L.FeatureGroup().addTo(map);
-    const drawControl = new L.Control.Draw({
-      edit: { featureGroup: drawnItems },
-      draw: {
-        polyline: { shapeOptions: { color: '#d97706', weight: 3, dashArray: '6, 4' } },
-        polygon: { shapeOptions: { color: '#ef4444', weight: 2 } },
-        circle: { shapeOptions: { color: '#38bdf8', weight: 1 } },
-        rectangle: false, marker: false, circlemarker: false
+    if (delBtn) delBtn.onclick = () => {
+      if (!confirm('Delete marker "' + m.name + '"?')) return;
+      markers = markers.filter(x => x.id !== m.id);
+      save(); markerLayer.removeLayer(mk); markerMap.delete(m.id); refreshList();
+    };
+  });
+  mk.addTo(markerLayer);
+  markerMap.set(m.id, mk);
+}
+function markerPopupHtml(m) {
+  const c = catOf(m.cat);
+  return '<div class="popup-cat" style="color:' + c.color + '">' + c.label + (c.ru ? ' · ' + c.ru : '') + '</div>'
+    + '<div class="popup-name">' + esc(m.name) + '</div>'
+    + '<div class="popup-desc">' + esc(m.desc || '—') + '</div>'
+    + '<div class="popup-coords">' + m.lat.toFixed(5) + ', ' + m.lng.toFixed(5) + '</div>'
+    + '<div class="popup-actions"><button data-dv-edit>RENAME</button><button data-dv-del class="danger">DELETE</button></div>';
+}
+function refreshList() {
+  const list = document.getElementById('marker-list');
+  document.getElementById('hdr-count').textContent = markers.length + ' MARKER' + (markers.length === 1 ? '' : 'S');
+  if (!markers.length) { list.innerHTML = '<div class="empty">NO MARKERS</div>'; return; }
+  list.innerHTML = markers.map(m => {
+    const c = catOf(m.cat);
+    return '<div class="m-item" data-id="' + m.id + '"><span class="m-dot" style="background:' + c.color + '"></span><span class="m-name">' + esc(m.name) + '</span><button class="m-del" data-del="' + m.id + '" title="Delete">✕</button></div>';
+  }).join('');
+  list.querySelectorAll('.m-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.dataset.del) return;
+      const m = markers.find(x => x.id === el.dataset.id);
+      if (m) map.flyTo([m.lat, m.lng], Math.max(map.getZoom(), 10), { duration: 0.5 });
+    });
+  });
+  list.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.del;
+      markers = markers.filter(x => x.id !== id);
+      save();
+      const mk = markerMap.get(id);
+      if (mk) { markerLayer.removeLayer(mk); markerMap.delete(id); }
+      refreshList();
+    });
+  });
+}
+map.on('mousemove', (e) => {
+  document.getElementById('sb-coords').textContent = e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5);
+});
+map.on('zoomend', () => {
+  document.getElementById('sb-coords').textContent = 'ZOOM ' + map.getZoom();
+});
+document.getElementById('jump-fi').onclick = () => map.setView([64.0, 26.0], 5);
+document.getElementById('jump-ua').onclick = () => map.setView([49.0, 32.0], 6);
+document.getElementById('btn-export').onclick = () => {
+  const fc = {
+    type: 'FeatureCollection',
+    features: markers.map(m => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [m.lng, m.lat] },
+      properties: { id: m.id, name: m.name, category: m.cat, description: m.desc, timestamp: new Date(m.ts).toISOString() }
+    }))
+  };
+  const blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dv-tactical-' + new Date().toISOString().slice(0, 10) + '.geojson';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+};
+const fileInput = document.getElementById('file-input');
+document.getElementById('btn-import').onclick = () => fileInput.click();
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files && fileInput.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const data = JSON.parse(rd.result);
+      const feats = data.type === 'FeatureCollection' ? data.features : [data];
+      let added = 0;
+      for (const ft of feats) {
+        if (!ft.geometry || ft.geometry.type !== 'Point') continue;
+        const lng = ft.geometry.coordinates[0];
+        const lat = ft.geometry.coordinates[1];
+        const p = ft.properties || {};
+        const catId = CATEGORIES.find(c => c.id === (p.category || p.cat)) ? (p.category || p.cat) : 'aoi';
+        const m = { id: 'm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          lat, lng, cat: catId, name: p.name || 'IMPORTED', desc: p.description || '', ts: Date.now() };
+        markers.push(m);
+        drawMarker(m);
+        added++;
       }
-    });
-    map.addControl(drawControl);
-
-    map.on(L.Draw.Event.CREATED, (e) => {
-      const layer = e.layer;
-      const label = prompt('Label (e.g., Trench Line, Danger Zone, Drone Radius):', 'TRENCH / ZONE');
-      if (label) layer.bindPopup(`<b>${label}</b>`);
-      drawnItems.addLayer(layer);
-      logEvent(`DRAWN ${e.layerType.toUpperCase()}: ${label || 'UNTITLED'}`);
-    });
-
-    let activeColor = null;
-    let activeLabel = '';
-
-    function selectPin(color, label, btn) {
-      document.querySelectorAll('#sidebar button').forEach(b => b.classList.remove('active'));
-      if (color) btn.classList.add('active');
-      activeColor = color;
-      activeLabel = label;
-      logEvent(color ? `SELECTED: ${label}` : 'CANCELLED');
-    }
-
-    map.on('click', (e) => {
-      if (!activeColor) return;
-      const note = prompt(`Callsign / Note for ${activeLabel}:`, activeLabel);
-      if (note === null) return;
-      const marker = L.marker(e.latlng, { icon: icons[activeColor] }).bindPopup(
-        `<b>[${activeLabel}] ${note}</b><br>LAT: ${e.latlng.lat.toFixed(5)}<br>LON: ${e.latlng.lng.toFixed(5)}`
-      );
-      drawnItems.addLayer(marker);
-      logEvent(`PLACED [${activeLabel}] ${note} @ ${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`);
-    });
-
-    map.on('mousemove', (e) => {
-      document.getElementById('coords').textContent =
-        `LAT: ${e.latlng.lat.toFixed(5)} | LON: ${e.latlng.lng.toFixed(5)}`;
-    });
-
-    setInterval(() => {
-      document.getElementById('zulu').textContent = `UTC: ${new Date().toISOString().substring(11, 19)}Z`;
-    }, 1000);
-
-    function logEvent(msg) {
-      const log = document.getElementById('log');
-      log.innerHTML += `<br>[${new Date().toISOString().substring(11, 19)}Z] ${msg}`;
-      log.scrollTop = log.scrollHeight;
-    }
-
-    function exportGeoJSON() {
-      const data = JSON.stringify(drawnItems.toGeoJSON(), null, 2);
-      const blob = new Blob([data], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `dv-map-${Date.now()}.geojson`;
-      a.click();
-      logEvent('EXPORTED .GEOJSON');
-    }
-
-    function clearAll() {
-      drawnItems.clearLayers();
-      logEvent('CLEARED ALL MARKERS');
-    }
-  </script>
+      save(); refreshList();
+      alert('Imported ' + added + ' marker' + (added === 1 ? '' : 's'));
+    } catch (err) { alert('Import failed: ' + err.message); }
+    fileInput.value = '';
+  };
+  rd.readAsText(f);
+});
+document.getElementById('btn-clear').onclick = () => {
+  if (!markers.length) return;
+  if (!confirm('Delete ALL ' + markers.length + ' markers?')) return;
+  markers = [];
+  save(); markerLayer.clearLayers(); markerMap.clear(); refreshList();
+};
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+markers.forEach(drawMarker);
+refreshList();
+setAddMode(false);
+</script>
 </body>
 </html>

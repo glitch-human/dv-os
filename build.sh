@@ -33,6 +33,9 @@ cp "$SCRIPT_DIR/os-meta.conf" "$BUILD_DIR/airootfs/etc/dv-os/"
 cp "$SCRIPT_DIR/bin/"* "$BUILD_DIR/airootfs/usr/local/bin/"
 cp "$SCRIPT_DIR/bin/dv-launcher" "$BUILD_DIR/airootfs/etc/skel/.local/bin/"
 cp "$SCRIPT_DIR/modules/dv-sitrep/index.html" "$BUILD_DIR/airootfs/opt/dv-sitrep/"
+mkdir -p "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor"
+curl -fsSL https://unpkg.com/leaflet@1.9.4/dist/leaflet.js  -o "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor/leaflet.js"  || true
+curl -fsSL https://unpkg.com/leaflet@1.9.4/dist/leaflet.css -o "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor/leaflet.css" || true
 cp "$SCRIPT_DIR/configs/i3/config" "$BUILD_DIR/airootfs/etc/skel/.config/i3/"
 cp "$SCRIPT_DIR/configs/polybar/config.ini" "$BUILD_DIR/airootfs/etc/skel/.config/polybar/"
 cp "$SCRIPT_DIR/configs/kitty/kitty.conf" "$BUILD_DIR/airootfs/etc/skel/.config/kitty/"
