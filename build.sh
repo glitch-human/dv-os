@@ -269,14 +269,13 @@ pcmanfm --desktop &
 AUTO
 chmod +x "$CFG/.config/openbox/autostart"
 
-# --- Openbox theme (override Clearlooks with DV colors) ---
-cat << 'THEMECP' > /tmp/dv-theme.sh
-#!/bin/bash
-# Copy Clearlooks theme then override colors
-cp -r /usr/share/themes/Clearlooks /root/.themes/DV-Dark
-cat >> /root/.themes/DV-Dark/openbox-3/themerc << 'THEMERC'
+# --- DV-Dark Openbox theme ---
+# Install openbox in build container to grab Clearlooks base images
+pacman -Sy --noconfirm openbox
+cp -r /usr/share/themes/Clearlooks "$CFG/.themes/DV-Dark"
+cat >> "$CFG/.themes/DV-Dark/openbox-3/themerc" << 'THEMERC'
 
-# === DV OS overrides ===
+# === DV OS color overrides ===
 window.active.title.bg: flat solid
 window.active.title.bg.color: #141a16
 window.active.label.text.color: #f0b429
@@ -306,8 +305,6 @@ padding.width: 2
 padding.height: 2
 window.handle.width: 0
 THEMERC
-THEMECP
-bash /tmp/dv-theme.sh
 
 # --- tint2 taskbar ---
 cat << 'TINT' > "$CFG/.config/tint2/tint2rc"
