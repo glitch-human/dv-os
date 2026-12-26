@@ -2,6 +2,11 @@ name: Build DV OS ISO
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main, milestone-1-fixes]
+
+permissions:
+  contents: write
 
 jobs:
   build-archiso:
@@ -20,8 +25,52 @@ jobs:
         run: |
           docker run --privileged --rm -v "${{ github.workspace }}:/workspace" archlinux:latest /workspace/build.sh
 
-      - name: Upload DV OS ISO Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dv-os-iso
-          path: out/*.iso
+      - name: Inspect ISO size
+        id: iso
+        run: |
+          ISO=$(ls out/*.iso | head -1)
+          SIZE=$(stat -c%s "$ISO")
+          echo "file=$ISO" >> $GITHUB_OUTPUT
+          echo "size_mb=$((SIZE / 1024 / 1024))" >> $GITHUB_OUTPUT
+          echo "ISO: $ISO"
+          echo "Size: $((SIZE / 1024 / 1024)) MB"
+          if [ "$SIZE" -gt 1900000000 ]; then
+            echo "needs_split=true" >> $GITHUB_OUTPUT
+          else
+            echo "needs_split=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Split ISO if over 1.9 GB
+        if: steps.iso.outputs.needs_split == 'true'
+        run: |
+          cd out
+          ISO=$(ls *.iso | head -1)
+          echo "Splitting $ISO..."
+          split -b 1900M "$ISO" "${ISO}.part-"
+          rm "$ISO"
+          ls -lh
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v0.5-milestone-1"
+          # Clean old release if re-running
+          gh release delete "$TAG" --yes 2>/dev/null || true
+
+          # Collect all files to upload (ISO or split parts)
+          FILES=$(ls out/*.iso out/*.part-* 2>/dev/null | tr '\n' ' ')
+          if [ -z "$FILES" ]; then
+            echo "No ISO or parts found in out/"
+            ls -lh out/
+            exit 1
+          fi
+
+          echo "Uploading files:"
+          ls -lh $FILES
+
+          gh release create "$TAG" $FILES \
+            --title "DV OS v0.5 — Milestone 1 (Live ISO)" \
+            --notes "First working DV OS ISO. Terminal, browser, files, map, network."
+
+          echo "Release created: https://github.com/glitch-human/dv-os/releases/tag/$TAG"
