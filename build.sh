@@ -11,7 +11,7 @@ OUT_DIR="$SCRIPT_DIR/out"
 rm -rf "$BUILD_DIR" "$WORK_DIR"
 mkdir -p "$OUT_DIR"
 
-pacman -Syu --noconfirm archiso
+pacman -Syu --noconfirm archiso python
 cp -r /usr/share/archiso/configs/releng "$BUILD_DIR"
 
 # 1. Custom ISO name & clean ZSTD compression
