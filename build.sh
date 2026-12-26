@@ -170,7 +170,10 @@ PKGS
 # Replace i3 WM with Openbox + tint2 taskbar + pcmanfm desktop icons
 
 # packages: openbox + tint2 + pcmanfm
-sed -i 's/^PKGS$/openbox\ntint2\npcmanfm\nPKGS/' "$BUILD_DIR/packages.x86_64"
+# (previous sed never matched; PKGS is not in the file — append instead)
+echo "openbox"  >> "$BUILD_DIR/packages.x86_64"
+echo "tint2"    >> "$BUILD_DIR/packages.x86_64"
+echo "pcmanfm"  >> "$BUILD_DIR/packages.x86_64"
 
 # Configs directory (root home)
 CFG="$BUILD_DIR/airootfs/root"
