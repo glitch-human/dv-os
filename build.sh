@@ -94,16 +94,11 @@ perl-image-exiftool
 whois
 bind
 mtr
-gqrx
-rtl-sdr
-kismet
 python-pip
 gpsd
 archinstall
 dbus
-firefox
 thunar
-wireshark-qt
 pavucontrol
 pipewire
 pipewire-pulse

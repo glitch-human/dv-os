@@ -19,9 +19,9 @@ case "$CHOICE" in
   *"DRONE-GCS"*)   qgroundcontrol & ;;
   *"RF-SPECTRUM"*) gqrx & ;;
   *"DV-OSINT"*)    kitty -e dv-osint & ;;
-  *"NET-AUDIT"*)   kitty -e bash -c "wireshark & exec bash" & ;;
+  *"NET-AUDIT"*)   kitty -e tshark -i any & ;;
   *"OPSEC-CHECK"*) kitty -e bash -c "dv-check; read -p 'Press Enter...'" & ;;
-  *"BROWSER"*)     firejail firefox & ;;
+  *"BROWSER"*)     chromium --no-sandbox & ;;
   *"TERMINAL"*)    kitty & ;;
   *"FILES"*)       thunar & ;;
   *"DV-PANIC"*)    dv-panic ;;
