@@ -101,7 +101,6 @@ python-pip
 gpsd
 archinstall
 dbus
-dbus-x11
 firefox
 thunar
 wireshark-qt
