@@ -50,7 +50,7 @@ META
 
 cat << 'XINIT' > "$BUILD_DIR/airootfs/etc/skel/.xinitrc"
 #!/bin/sh
-exec i3
+exec dbus-launch --exit-with-session i3
 XINIT
 chmod +x "$BUILD_DIR/airootfs/etc/skel/.xinitrc"
 
@@ -100,6 +100,16 @@ kismet
 python-pip
 gpsd
 archinstall
+dbus
+dbus-x11
+firefox
+thunar
+wireshark-qt
+pavucontrol
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
 PKGS
 
 # 5. Clean pacman cache before building so disk space stays high

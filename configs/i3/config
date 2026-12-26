@@ -12,7 +12,7 @@ client.focused_inactive #242f27 #0c100e #8fa393 #242f27   #242f27
 
 bindsym $mod+Return exec kitty
 bindsym $mod+space exec ~/.local/bin/dv-launcher
-bindsym $mod+m exec chromium --app=file:///opt/dv-sitrep/index.html
+bindsym $mod+m exec chromium --no-sandbox --app=file:///opt/dv-sitrep/index.html
 bindsym $mod+Shift+m exec qgis
 bindsym $mod+d exec gqrx
 bindsym $mod+o exec kitty -e dv-osint
