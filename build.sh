@@ -61,6 +61,63 @@ if [ -z "$DISPLAY" ] && [ "$XDG_VTNR" = 1 ]; then
 fi
 PROF
 
+# === ROOT HOME FIX (live ISO logs in as root) ===
+mkdir -p "$BUILD_DIR/airootfs/root/.config/i3" \
+         "$BUILD_DIR/airootfs/root/.config/polybar" \
+         "$BUILD_DIR/airootfs/root/.config/kitty" \
+         "$BUILD_DIR/airootfs/root/.local/bin" \
+         "$BUILD_DIR/airootfs/root/.config/xfce4/xfconf/xfce-perchannel-xml"
+
+cp "$SCRIPT_DIR/configs/i3/config"          "$BUILD_DIR/airootfs/root/.config/i3/"
+cp "$SCRIPT_DIR/configs/polybar/config.ini" "$BUILD_DIR/airootfs/root/.config/polybar/"
+cp "$SCRIPT_DIR/configs/kitty/kitty.conf"   "$BUILD_DIR/airootfs/root/.config/kitty/"
+cp "$SCRIPT_DIR/bin/dv-launcher"            "$BUILD_DIR/airootfs/root/.local/bin/"
+chmod +x "$BUILD_DIR/airootfs/root/.local/bin/"*
+
+cat << 'ROOTXINIT' > "$BUILD_DIR/airootfs/root/.xinitrc"
+#!/bin/sh
+exec dbus-launch --exit-with-session i3
+ROOTXINIT
+chmod +x "$BUILD_DIR/airootfs/root/.xinitrc"
+
+cat << 'ROOTPROF' > "$BUILD_DIR/airootfs/root/.bash_profile"
+[[ -f ~/.bashrc ]] && . ~/.bashrc
+if [ -z "$DISPLAY" ] && [ "$XDG_VTNR" = 1 ]; then
+  exec startx
+fi
+ROOTPROF
+
+# Disable thumbnailers (fixes CPU spike when opening thunar/Files)
+cat << 'XFTHUNAR' > "$BUILD_DIR/airootfs/root/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="thunar" version="1.0">
+  <property name="misc-thumbnail-mode" type="string" value="THUNAR_THUMBNAIL_MODE_NEVER"/>
+</channel>
+XFTHUNAR
+
+mkdir -p "$BUILD_DIR/airootfs/etc/xdg/tumbler"
+cat << 'TUMBLER' > "$BUILD_DIR/airootfs/etc/xdg/tumbler/tumbler.rc"
+[DesktopThumbnailer-1]
+Disabled=true
+[FontThumbnailer-1]
+Disabled=true
+[GstThumbnailer-1]
+Disabled=true
+[JpegThumbnailer-1]
+Disabled=true
+[PixbufThumbnailer-1]
+Disabled=true
+[RawThumbnailer-1]
+Disabled=true
+[FFmpegThumbnailer-1]
+Disabled=true
+[PopplerThumbnailer-1]
+Disabled=true
+[ODFThumbnailer-1]
+Disabled=true
+TUMBLER
+# === END ROOT HOME FIX ===
+
 # 3. Swap kernel to linux-hardened
 sed -i 's/^linux$/linux-hardened/' "$BUILD_DIR/packages.x86_64"
 sed -i 's/vmlinuz-linux/vmlinuz-linux-hardened/g' "$BUILD_DIR/efiboot/loader/entries/"*.conf "$BUILD_DIR/syslinux/"*.cfg

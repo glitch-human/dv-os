@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
 CHOICE=$(printf "%s\n" \
   "[01] DV-MAP       :: Satellite Position & Bunker/Trench Map" \
-  "[02] QGIS         :: Full Offline Satellite GIS" \
-  "[03] DRONE-GCS    :: QGroundControl UAV & Telemetry Station" \
-  "[04] RF-SPECTRUM  :: GQRX Software-Defined Radio & Kismet" \
   "[05] DV-OSINT     :: Ethical Recon, Whois & Exiftool" \
-  "[06] NET-AUDIT    :: Nmap & Wireshark Packet Suite" \
+  "[06] NET-AUDIT    :: tshark Packet Capture" \
   "[07] OPSEC-CHECK  :: Kernel, Firewall & MAC Verification" \
-  "[08] BROWSER      :: Firejail Sandboxed Firefox" \
+  "[08] BROWSER      :: Chromium Browser" \
   "[09] TERMINAL     :: Tactical Shell (Kitty)" \
   "[10] FILES        :: Thunar File Manager" \
   "[99] DV-PANIC     :: Cut Network & Wipe Session" \
@@ -15,9 +12,6 @@ CHOICE=$(printf "%s\n" \
 
 case "$CHOICE" in
   *"DV-MAP"*)      chromium --no-sandbox --app=file:///opt/dv-sitrep/index.html & ;;
-  *"QGIS"*)        qgis & ;;
-  *"DRONE-GCS"*)   qgroundcontrol & ;;
-  *"RF-SPECTRUM"*) gqrx & ;;
   *"DV-OSINT"*)    kitty -e dv-osint & ;;
   *"NET-AUDIT"*)   kitty -e tshark -i any & ;;
   *"OPSEC-CHECK"*) kitty -e bash -c "dv-check; read -p 'Press Enter...'" & ;;
