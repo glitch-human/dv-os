@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# DV SETTINGS — terminal menu
+
+accounts_menu(){
+  while true; do
+    clear
+    echo "== ACCOUNTS =="
+    echo "Users:"
+    awk -F: '$3>=1000 && $1!="nobody"{printf "  %s  (%s)\n",$1,$6}' /etc/passwd
+    echo
+    echo "1) Add user"
+    echo "2) Change password"
+    echo "3) Delete user"
+    echo "4) Back"
+    read -rp "Choose: " CH
+    case "$CH" in
+      1) read -rp "Username: " U; useradd -m -G wheel,audio,video,storage -s /bin/bash "$U" && passwd "$U" ;;
+      2) read -rp "Username: " U; passwd "$U" ;;
+      3) read -rp "Username: " U; userdel -r "$U" ;;
+      4) return ;;
+    esac
+  done
+}
+
+language_menu(){
+  clear
+  echo "== LANGUAGE =="
+  echo "1) English (en_US.UTF-8)"
+  echo "2) Suomi (fi_FI.UTF-8)"
+  echo "3) Українська (uk_UA.UTF-8)"
+  echo "4) Back"
+  read -rp "Choose: " CH
+  case "$CH" in
+    1) echo "LANG=en_US.UTF-8" > /etc/locale.conf ;;
+    2) echo "LANG=fi_FI.UTF-8" > /etc/locale.conf ;;
+    3) echo "LANG=uk_UA.UTF-8" > /etc/locale.conf ;;
+    4) return ;;
+  esac
+  echo "Set. Restart session for changes."; sleep 2
+}
+
+sysinfo(){
+  clear
+  echo "== SYSTEM INFO =="
+  echo "Host: $(hostname)"
+  echo "Kernel: $(uname -srm)"
+  echo "CPU: $(awk -F: '/model name/{print $2;exit}' /proc/cpuinfo | xargs)"
+  echo "RAM: $(awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{printf "%d / %d MB", (t-a)/1024, t/1024}' /proc/meminfo)"
+  echo "Disk: $(df -h / | awk 'NR==2{print $3" / "$2" ("$5" used)"}')"
+  echo
+  read -rp "Press Enter to return: " _
+}
+
+while true; do
+  clear
+  echo "==== DV SETTINGS ===="
+  echo "1) Wi-Fi (nmtui)"
+  echo "2) Accounts"
+  echo "3) Language"
+  echo "4) System info"
+  echo "5) Exit"
+  echo
+  read -rp "Choose: " CH
+  case "$CH" in
+    1) nmtui ;;
+    2) accounts_menu ;;
+    3) language_menu ;;
+    4) sysinfo ;;
+    5) break ;;
+    *) echo "Invalid"; sleep 1 ;;
+  esac
+done

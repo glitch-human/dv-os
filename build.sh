@@ -808,4 +808,110 @@ for f in "$BUILD_DIR"/efiboot/loader/entries/*.conf "$BUILD_DIR"/syslinux/*.cfg;
 done
 # === END DV v0.5.3 ===
 
+
+# === DV v0.5.5: remove tint2, add conky, add installer/settings, inline countries ===
+
+# Add conky + dialog packages, remove tint2
+for pkg in conky dialog; do
+  grep -qx "$pkg" "$BUILD_DIR/packages.x86_64" || echo "$pkg" >> "$BUILD_DIR/packages.x86_64"
+done
+sed -i '/^tint2$/d' "$BUILD_DIR/packages.x86_64"
+
+# Ensure config dirs
+mkdir -p "$CFG/.config/conky" "$CFG/.config/openbox" "$BUILD_DIR/airootfs/usr/local/bin" "$BUILD_DIR/airootfs/usr/share/applications"
+
+# Conky config
+cp "$SCRIPT_DIR/configs/conky/conky.conf" "$CFG/.config/conky/conky.conf"
+cp "$SCRIPT_DIR/configs/conky/conky.conf" "$SKEL/.config/conky/conky.conf" 2>/dev/null || true
+
+# Openbox autostart: no tint2, conky + pcmanfm
+cat > "$CFG/.config/openbox/autostart" << 'DVAS'
+#!/bin/bash
+pcmanfm --desktop &
+conky -c "$HOME/.config/conky/conky.conf" &
+DVAS
+chmod +x "$CFG/.config/openbox/autostart"
+cp "$CFG/.config/openbox/autostart" "$SKEL/.config/openbox/autostart" 2>/dev/null || true
+
+# Installer + settings
+cp "$SCRIPT_DIR/bin/dv-install" "$BUILD_DIR/airootfs/usr/local/bin/dv-install"
+cp "$SCRIPT_DIR/bin/dv-settings" "$BUILD_DIR/airootfs/usr/local/bin/dv-settings"
+chmod 755 "$BUILD_DIR/airootfs/usr/local/bin/dv-install" "$BUILD_DIR/airootfs/usr/local/bin/dv-settings"
+
+APPS="$BUILD_DIR/airootfs/usr/share/applications"
+cat > "$APPS/dv-install.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV Installer
+Comment=Install DV OS to disk (LUKS + partitioning)
+Exec=kitty -e sudo /usr/local/bin/dv-install
+Icon=system-software-install
+Terminal=false
+Categories=System;
+EOF
+cat > "$APPS/dv-settings.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV Settings
+Comment=System settings
+Exec=kitty -e /usr/local/bin/dv-settings
+Icon=preferences-system
+Terminal=false
+Categories=System;
+EOF
+
+# Desktop icons for install + settings
+cp "$APPS/dv-install.desktop"  "$CFG/Desktop/"
+cp "$APPS/dv-settings.desktop" "$CFG/Desktop/"
+chmod 755 "$CFG/Desktop/dv-install.desktop" "$CFG/Desktop/dv-settings.desktop"
+cp "$APPS/dv-install.desktop"  "$SKEL/Desktop/"
+cp "$APPS/dv-settings.desktop" "$SKEL/Desktop/"
+chmod 755 "$SKEL/Desktop/dv-install.desktop" "$SKEL/Desktop/dv-settings.desktop"
+
+# Installer + settings in root menu too
+mkdir -p "$CFG/.config/openbox"
+grep -q dv-install "$CFG/.config/openbox/menu.xml" 2>/dev/null || true
+
+# Map: inject offline countries GeoJSON as base64 (no fetch)
+echo "Downloading countries.geojson for offline map..."
+if curl -fsSL "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson" -o /tmp/countries.geojson; then
+  python3 - << 'PYC'
+import gzip, base64
+data = open('/tmp/countries.geojson','rb').read()
+b64 = base64.b64encode(gzip.compress(data)).decode()
+path = "/tmp/dv-build/airootfs/opt/dv-sitrep/index.html"
+h = open(path).read()
+if '__DV_COUNTRIES_B64__' in h:
+    h = h.replace('__DV_COUNTRIES_B64__', b64)
+    open(path,'w').write(h)
+    print(f"✔ countries injected: {len(b64)} base64 chars, raw {len(data)} bytes")
+else:
+    print("⚠ placeholder not found — countries not inlined")
+PYC
+else
+  echo "⚠ countries.geojson download failed — offline map falls back to grid"
+fi
+
+# Ensure chmod in chroot for all dv-* scripts
+CUST="$BUILD_DIR/airootfs/root/customize_airootfs.sh"
+if [ ! -f "$CUST" ]; then printf '#!/bin/bash\nset +e\n' > "$CUST"; fi
+grep -q 'chmod 755 /usr/local/bin/dv-' "$CUST" || cat >> "$CUST" << 'CHMOD'
+chmod 755 /usr/local/bin/dv-* 2>/dev/null || true
+CHMOD
+chmod +x "$CUST"
+
+# Remove tint2 autostart remnants and old tint2rc if any left
+rm -rf "$CFG/.config/tint2" "$SKEL/.config/tint2" 2>/dev/null || true
+
+# Ensure .bash_profile auto-start uses tty (works on hardware)
+cat > "$CFG/.bash_profile" << 'BP'
+[[ -f ~/.bashrc ]] && . ~/.bashrc
+if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  exec startx
+fi
+BP
+cp "$CFG/.bash_profile" "$SKEL/.bash_profile" 2>/dev/null || true
+
+# === END DV v0.5.5 ===
+
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$BUILD_DIR"

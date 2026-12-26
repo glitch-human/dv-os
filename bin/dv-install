@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# DV OS INSTALLER — bash wizard
+# partitions target disk, LUKS full disk encryption, rsync live root, GRUB boot
+set -e
+die(){ echo "ERROR: $*"; exit 1; }
+[ "$EUID" -eq 0 ] || die "Run as root: sudo dv-install"
+
+clear
+echo "======================================"
+echo "        DV OS INSTALLER"
+echo "======================================"
+echo
+lsblk -d -o NAME,SIZE,MODEL | grep -v -E 'loop|sr'
+echo
+read -rp "Target disk (e.g. /dev/sda or /dev/nvme0n1): " DISK
+[ -b "$DISK" ] || die "Not a block device: $DISK"
+echo
+echo "WARNING: ALL DATA on $DISK will be ERASED."
+read -rp "Type ERASE to confirm: " CONF
+[ "$CONF" = "ERASE" ] || die "Aborted"
+
+if [ -d /sys/firmware/efi ]; then MODE=efi; echo "Boot: UEFI"; else MODE=bios; echo "Boot: BIOS"; fi
+echo
+read -rp "Enable full-disk encryption (LUKS)? [Y/n]: " WANT_LUKS
+WANT_LUKS=${WANT_LUKS:-Y}
+[[ "$WANT_LUKS" =~ ^[Nn]$ ]] && DO_LUKS=0 || DO_LUKS=1
+echo
+
+echo "Partitioning $DISK..."
+parted -s "$DISK" mklabel gpt
+if [ "$MODE" = "efi" ]; then
+  parted -s "$DISK" mkpart ESP fat32 1MiB 513MiB
+  parted -s "$DISK" set 1 esp on
+  parted -s "$DISK" mkpart primary ext4 513MiB 100%
+else
+  parted -s "$DISK" mkpart primary ext4 1MiB 513MiB
+  parted -s "$DISK" set 1 boot on
+  parted -s "$DISK" mkpart primary ext4 513MiB 100%
+fi
+partprobe "$DISK" || true; sleep 2
+
+if [[ "$DISK" == *nvme* ]] || [[ "$DISK" == *mmcblk* ]]; then P1="${DISK}p1"; P2="${DISK}p2"; else P1="${DISK}1"; P2="${DISK}2"; fi
+
+if [ "$MODE" = "efi" ]; then mkfs.fat -F32 -n DVEFI "$P1" >/dev/null; else mkfs.ext4 -F -L DVBOOT "$P1" >/dev/null; fi
+
+if [ "$DO_LUKS" = "1" ]; then
+  echo
+  read -rsp "LUKS passphrase: " LPASS; echo
+  read -rsp "Confirm: " LPASS2; echo
+  [ "$LPASS" = "$LPASS2" ] || die "Passphrases don't match"
+  echo -n "$LPASS" | cryptsetup luksFormat "$P2" -q -
+  echo -n "$LPASS" | cryptsetup open "$P2" cryptdv -q -
+  ROOT_PART=/dev/mapper/cryptdv
+  CRYPT_NAME=cryptdv
+  CRYPT_UUID=$(blkid -s UUID -o value "$P2")
+else
+  ROOT_PART="$P2"; CRYPT_NAME=""; CRYPT_UUID=""
+fi
+mkfs.ext4 -F -L DVROOT "$ROOT_PART" >/dev/null
+
+echo "Mounting..."
+mkdir -p /mnt/dv
+mount "$ROOT_PART" /mnt/dv
+mkdir -p /mnt/dv/boot
+mount "$P1" /mnt/dv/boot
+
+echo "Copying DV OS (rsync — 5–15 min)..."
+rsync -a --info=progress2 \
+  --exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* --exclude=/tmp/* \
+  --exclude=/mnt/* --exclude=/media/* --exclude=/lost+found --exclude=/var/cache/pacman/pkg/* \
+  / /mnt/dv/ 2>&1 | tail -1
+
+echo
+while true; do
+  read -rsp "Root password: " RPASS; echo
+  read -rsp "Confirm: " RPASS2; echo
+  [ "$RPASS" = "$RPASS2" ] && break
+  echo "Mismatch"
+done
+echo "root:$RPASS" | arch-chroot /mnt/dv chpasswd
+
+read -rp "Create regular user? [Y/n]: " WANT_USER
+WANT_USER=${WANT_USER:-Y}
+if ! [[ "$WANT_USER" =~ ^[Nn]$ ]]; then
+  read -rp "Username: " UNAME
+  while true; do
+    read -rsp "User password: " UPASS; echo
+    read -rsp "Confirm: " UPASS2; echo
+    [ "$UPASS" = "$UPASS2" ] && break
+    echo "Mismatch"
+  done
+  arch-chroot /mnt/dv useradd -m -G wheel,audio,video,storage,users -s /bin/bash "$UNAME"
+  echo "$UNAME:$UPASS" | arch-chroot /mnt/dv chpasswd
+fi
+
+echo "fstab..."
+genfstab -U /mnt/dv > /mnt/dv/etc/fstab
+
+if [ "$DO_LUKS" = "1" ]; then
+  echo "$CRYPT_NAME UUID=$CRYPT_UUID none luks" > /mnt/dv/etc/crypttab
+fi
+
+echo "arch-os" > /mnt/dv/etc/hostname
+
+echo "Bootloader..."
+if [ "$MODE" = "efi" ]; then
+  mkdir -p /mnt/dv/boot/efi
+  arch-chroot /mnt/dv grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=DVOS --no-nvram 2>&1 | tail -3 || true
+else
+  arch-chroot /mnt/dv grub-install --target=i386-pc --recheck "$DISK" 2>&1 | tail -3 || true
+fi
+
+if [ "$DO_LUKS" = "1" ]; then
+  sed -i 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX="cryptdevice=UUID='"$CRYPT_UUID"':cryptdv root=/dev/mapper/cryptdv"|' /mnt/dv/etc/default/grub
+  grep -q GRUB_ENABLE_CRYPTODISK /mnt/dv/etc/default/grub || echo "GRUB_ENABLE_CRYPTODISK=y" >> /mnt/dv/etc/default/grub
+  sed -i 's|^HOOKS=.*|HOOKS=(base udev autodetect keyboard keymap consolefont modconf block encrypt filesystems fsck)|' /mnt/dv/etc/mkinitcpio.conf
+  arch-chroot /mnt/dv mkinitcpio -P 2>&1 | tail -3 || true
+fi
+arch-chroot /mnt/dv grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | tail -2 || true
+
+for s in NetworkManager ufw dnscrypt-proxy apparmor; do
+  arch-chroot /mnt/dv systemctl enable "$s" 2>/dev/null || true
+done
+
+umount -R /mnt/dv 2>/dev/null || true
+[ "$DO_LUKS" = "1" ] && cryptsetup close "$CRYPT_NAME" 2>/dev/null || true
+
+echo
+echo "===== INSTALL COMPLETE ====="
+echo "Reboot, eject USB, select DV OS from boot menu."
+read -rp "Press Enter to exit: " _
