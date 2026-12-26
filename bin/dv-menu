@@ -1,0 +1,2 @@
+#!/bin/sh
+exec rofi -show drun -show-icons -theme "$HOME/.config/rofi/dv.rasi"

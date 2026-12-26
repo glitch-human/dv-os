@@ -1,0 +1,42 @@
+configuration {
+    show-icons: true;
+}
+* {
+    background-color: #0a0e0a;
+    text-color: #d8dccf;
+    font: "JetBrains Mono 11";
+}
+window {
+    width: 680px;
+    height: 500px;
+    border: 2px;
+    border-color: #f0b429;
+    background-color: #0a0e0a;
+    padding: 12px;
+}
+mainbox {
+    children: [ inputbar, listview ];
+    padding: 8px;
+    spacing: 8px;
+}
+inputbar {
+    background-color: #181f14;
+    text-color: #d8dccf;
+    padding: 8px;
+}
+listview {
+    lines: 11;
+    columns: 1;
+    background-color: #0a0e0a;
+    text-color: #d8dccf;
+}
+element {
+    padding: 6px;
+}
+element selected {
+    background-color: #181f14;
+    text-color: #f0b429;
+}
+element-icon {
+    size: 22px;
+}

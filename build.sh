@@ -485,4 +485,195 @@ ln -sf /usr/lib/systemd/system/ufw.service "$BUILD_DIR/airootfs/etc/systemd/syst
 ln -sf /usr/lib/systemd/system/dnscrypt-proxy.service "$BUILD_DIR/airootfs/etc/systemd/system/multi-user.target.wants/dnscrypt-proxy.service"
 ln -sf /usr/lib/systemd/system/NetworkManager.service "$BUILD_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 
+
+# === DV v0.5.2 OVERRIDES ===
+CFG="$BUILD_DIR/airootfs/root"
+SKEL="$BUILD_DIR/airootfs/etc/skel"
+
+# Ensure packages (append if missing)
+for pkg in openbox tint2 pcmanfm rofi xdg-utils; do
+  grep -qx "$pkg" "$BUILD_DIR/packages.x86_64" || echo "$pkg" >> "$BUILD_DIR/packages.x86_64"
+done
+
+# Ensure dirs
+mkdir -p "$CFG/.config/openbox" "$CFG/.config/tint2" "$CFG/.config/rofi" \
+         "$CFG/.config/pcmanfm/default" "$CFG/.config/libfm" \
+         "$CFG/.themes" "$CFG/Desktop" \
+         "$SKEL/.config/openbox" "$SKEL/.config/tint2" "$SKEL/.config/rofi" \
+         "$SKEL/.config/pcmanfm/default" "$SKEL/.config/libfm" \
+         "$SKEL/.themes" "$SKEL/Desktop" \
+         "$BUILD_DIR/airootfs/usr/local/bin" \
+         "$BUILD_DIR/airootfs/usr/share/applications" \
+         "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor"
+
+# Copy configs from repo (overrides old inline block)
+cp "$SCRIPT_DIR/configs/openbox/rc.xml"      "$CFG/.config/openbox/rc.xml"
+cp "$SCRIPT_DIR/configs/openbox/autostart"   "$CFG/.config/openbox/autostart"
+chmod +x "$CFG/.config/openbox/autostart"
+cp "$SCRIPT_DIR/configs/tint2/tint2rc"       "$CFG/.config/tint2/tint2rc"
+cp "$SCRIPT_DIR/configs/rofi/dv.rasi"        "$CFG/.config/rofi/dv.rasi"
+cp "$SCRIPT_DIR/configs/pcmanfm/pcmanfm.conf" "$CFG/.config/pcmanfm/default/pcmanfm.conf"
+cp "$SCRIPT_DIR/configs/pcmanfm/desktop-items-0.conf" "$CFG/.config/pcmanfm/default/desktop-items-0.conf"
+cp "$SCRIPT_DIR/configs/libfm/libfm.conf"    "$CFG/.config/libfm/libfm.conf"
+cp "$SCRIPT_DIR/bin/dv-menu"                 "$BUILD_DIR/airootfs/usr/local/bin/dv-menu"
+cp "$SCRIPT_DIR/bin/dv-sysinfo"              "$BUILD_DIR/airootfs/usr/local/bin/dv-sysinfo"
+chmod +x "$BUILD_DIR/airootfs/usr/local/bin/dv-menu" "$BUILD_DIR/airootfs/usr/local/bin/dv-sysinfo"
+
+# Desktop icons
+cp "$SCRIPT_DIR/configs/desktop/"*.desktop "$CFG/Desktop/"
+chmod 755 "$CFG/Desktop/"*.desktop
+
+# Copy to skel as well
+cp -r "$CFG/.config/"* "$SKEL/.config/" 2>/dev/null || true
+cp -r "$CFG/Desktop/"* "$SKEL/Desktop/" 2>/dev/null || true
+cp -r "$CFG/.themes/"* "$SKEL/.themes/" 2>/dev/null || true
+
+# libfm quick_exec globally
+mkdir -p "$BUILD_DIR/airootfs/etc/xdg/libfm"
+cp "$SCRIPT_DIR/configs/libfm/libfm.conf" "$BUILD_DIR/airootfs/etc/xdg/libfm/libfm.conf"
+
+# Openbox theme: ensure openbox installed in container for Clearlooks base
+if [ ! -d /usr/share/themes/Clearlooks ]; then
+  pacman -Sy --noconfirm openbox
+fi
+rm -rf "$CFG/.themes/DV-Dark"
+cp -r /usr/share/themes/Clearlooks "$CFG/.themes/DV-Dark"
+cat >> "$CFG/.themes/DV-Dark/openbox-3/themerc" << 'THEMERC'
+
+# === DV OS overrides ===
+window.active.title.height: 28
+window.inactive.title.height: 28
+window.active.title.bg: flat solid
+window.active.title.bg.color: #141a16
+window.active.label.text.color: #f0b429
+window.active.border.color: #f0b429
+window.active.button.unpressed.image.color: #d8dccf
+window.active.button.hover.image.color: #f0b429
+window.active.button.pressed.image.color: #f0b429
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #0d110d
+window.inactive.label.text.color: #889078
+window.inactive.border.color: #2a3326
+window.inactive.button.unpressed.image.color: #555c48
+menu.bg: solid
+menu.bg.color: #12180f
+menu.text.color: #d8dccf
+menu.items.bg: solid
+menu.items.bg.color: #12180f
+menu.items.text.color: #d8dccf
+menu.items.active.bg: solid
+menu.items.active.bg.color: #f0b429
+menu.items.active.text.color: #0a0e0a
+border.width: 2
+padding.width: 2
+padding.height: 2
+window.handle.width: 0
+THEMERC
+cp -r "$CFG/.themes/DV-Dark" "$SKEL/.themes/" 2>/dev/null || true
+
+# Applications menu entries (rofi drun + tint2 launcher)
+APPS="$BUILD_DIR/airootfs/usr/share/applications"
+cat > "$APPS/dv-start.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV Menu
+Comment=Application launcher
+Exec=/usr/local/bin/dv-menu
+Icon=system-search
+Terminal=false
+Categories=System;
+NoDisplay=true
+EOF
+cat > "$APPS/dv-terminal.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Kitty terminal
+Exec=kitty
+Icon=utilities-terminal
+Terminal=false
+Categories=Utility;
+EOF
+cat > "$APPS/dv-browser.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=Browser
+Comment=Chromium browser
+Exec=chromium --no-sandbox --allow-file-access-from-files
+Icon=web-browser
+Terminal=false
+Categories=Network;
+EOF
+cat > "$APPS/dv-files.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=File manager
+Exec=thunar
+Icon=system-file-manager
+Terminal=false
+Categories=Utility;
+EOF
+cat > "$APPS/dv-tactical.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV Tactical Map
+Comment=Geographical situational awareness
+Exec=chromium --no-sandbox --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html
+Icon=applications-internet
+Terminal=false
+Categories=Utility;
+EOF
+cat > "$APPS/dv-osint.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV OSINT
+Comment=OSINT tools
+Exec=kitty -e dv-osint
+Icon=utilities-terminal
+Terminal=false
+Categories=Utility;
+EOF
+cat > "$APPS/dv-check.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV OPSEC Check
+Comment=System checks
+Exec=kitty -e bash -c "dv-check; read -p 'Press Enter...'"
+Icon=utilities-terminal
+Terminal=false
+Categories=Utility;
+EOF
+cat > "$APPS/dv-panic.desktop" << 'EOF'
+[Desktop Entry]
+Type=Application
+Name=DV Panic
+Comment=Emergency lockdown
+Exec=dv-panic
+Icon=dialog-warning
+Terminal=false
+Categories=Utility;
+EOF
+
+# Offline map countries GeoJSON + Leaflet vendor
+curl -fsSL https://unpkg.com/leaflet@1.9.4/dist/leaflet.js  -o "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor/leaflet.js"  || true
+curl -fsSL https://unpkg.com/leaflet@1.9.4/dist/leaflet.css -o "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor/leaflet.css" || true
+curl -fsSL https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson -o "$BUILD_DIR/airootfs/opt/dv-sitrep/vendor/countries.geojson" || true
+
+# Ensure .xinitrc starts openbox-session and .bash_profile autostarts X
+cat > "$CFG/.xinitrc" << 'EOF'
+#!/bin/sh
+exec dbus-launch --exit-with-session openbox-session
+EOF
+chmod +x "$CFG/.xinitrc"
+cat > "$CFG/.bash_profile" << 'EOF'
+[[ -f ~/.bashrc ]] && . ~/.bashrc
+if [ -z "$DISPLAY" ] && [ "$XDG_VTNR" = 1 ]; then
+  exec startx
+fi
+EOF
+cp "$CFG/.xinitrc" "$SKEL/.xinitrc"
+cp "$CFG/.bash_profile" "$SKEL/.bash_profile"
+# === END DV v0.5.2 OVERRIDES ===
+
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$BUILD_DIR"

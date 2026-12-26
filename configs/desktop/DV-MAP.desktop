@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=DV Tactical Map
+Comment=Map
+Exec=chromium --no-sandbox --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html
+Icon=applications-internet
+Terminal=false
+Categories=Utility;
+StartupNotify=false
