@@ -166,6 +166,317 @@ pipewire-alsa
 wireplumber
 PKGS
 
+# === OPENBOX PATCH (v0.5.1) ===
+# Replace i3 WM with Openbox + tint2 taskbar + pcmanfm desktop icons
+
+# packages: openbox + tint2 + pcmanfm
+sed -i 's/^PKGS$/openbox\ntint2\npcmanfm\nPKGS/' "$BUILD_DIR/packages.x86_64"
+
+# Configs directory (root home)
+CFG="$BUILD_DIR/airootfs/root"
+mkdir -p "$CFG/.config/openbox" \
+         "$CFG/.config/tint2" \
+         "$CFG/.config/pcmanfm/default" \
+         "$CFG/.themes" \
+         "$CFG/Desktop" \
+         "$BUILD_DIR/airootfs/usr/share/applications"
+
+# --- Openbox rc.xml ---
+cat << 'RCXML' > "$CFG/.config/openbox/rc.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <resistance>
+    <strength>10</strength>
+    <screen_edge_strength>20</screen_edge_strength>
+  </resistance>
+  <focus>
+    <focusNew>yes</focusNew>
+    <followMouse>no</followMouse>
+    <focusLast>yes</focusLast>
+    <underMouse>yes</underMouse>
+    <focusDelay>200</focusDelay>
+    <raiseOnFocus>no</raiseOnFocus>
+  </focus>
+  <placement>
+    <policy>Smart</policy>
+    <center>yes</center>
+  </placement>
+  <theme>
+    <name>DV-Dark</name>
+    <titleLayout>NLIMC</titleLayout>
+    <keepBorder>yes</keepBorder>
+    <animateIconify>no</animateIconify>
+    <font place="ActiveWindow"><name>JetBrains Mono</name><size>9</size><weight>bold</weight></font>
+    <font place="InactiveWindow"><name>JetBrains Mono</name><size>9</size></font>
+  </theme>
+  <desktops>
+    <number>4</number>
+    <firstdesk>1</firstdesk>
+    <names>
+      <name>SITREP-MAP</name>
+      <name>OSINT-RECON</name>
+      <name>SIGINT-RF</name>
+      <name>DEV-OPS</name>
+    </names>
+  </desktops>
+  <resize>
+    <drawContents>no</drawContents>
+    <popupShow>Nonpixel</popupShow>
+  </resize>
+  <mouse>
+    <dragThreshold>1</dragThreshold>
+    <doubleClickTime>500</doubleClickTime>
+    <context><frame><drag>move</drag></frame></context>
+  </mouse>
+  <keyboard>
+    <chainQuitKey>C-g</chainQuitKey>
+    <keybind key="W-space">
+      <action name="Execute"><command>rofi -show drun -show-icons -theme-str 'window {width: 680px; height: 500px; border: 2px; border-color: #f0b429; background-color: #0a0e0a;} mainbox {children: [inputbar, listview]; padding: 14;} listview {lines: 11; columns: 1;} element-icon {size: 22px;} * {font: \"JetBrains Mono 11\"; background-color: #0a0e0a; text-color: #d8dccf;} element selected {background-color: #181f14; text-color: #f0b429;}'</command></action>
+    </keybind>
+    <keybind key="W-Return">
+      <action name="Execute"><command>kitty</command></action>
+    </keybind>
+    <keybind key="W-m">
+      <action name="Execute"><command>chromium --no-sandbox --app=file:///opt/dv-sitrep/index.html</command></action>
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute"><command>thunar</command></action>
+    </keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="W-f"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="W-Left"><action name="MoveResizeTo"><x>0</x><y>0</y><width>50%</width><height>100%</height></action></keybind>
+    <keybind key="W-Right"><action name="MoveResizeTo"><x>-0</x><y>0</y><width>50%</width><height>100%</height></action></keybind>
+    <keybind key="W-1"><action name="Desktop"><desktop>1</desktop></action></keybind>
+    <keybind key="W-2"><action name="Desktop"><desktop>2</desktop></action></keybind>
+    <keybind key="W-3"><action name="Desktop"><desktop>3</desktop></action></keybind>
+    <keybind key="W-4"><action name="Desktop"><desktop>4</desktop></action></keybind>
+    <keybind key="A-Tab"><action name="NextWindow"><dialog>none</dialog></action></keybind>
+  </keyboard>
+  <applications>
+    <application class="*">
+      <decor>yes</decor>
+      <maximized>no</maximized>
+    </application>
+  </applications>
+</openbox_config>
+RCXML
+
+# --- Openbox autostart ---
+cat << 'AUTO' > "$CFG/.config/openbox/autostart"
+#!/bin/bash
+tint2 &
+pcmanfm --desktop &
+AUTO
+chmod +x "$CFG/.config/openbox/autostart"
+
+# --- Openbox theme (override Clearlooks with DV colors) ---
+cat << 'THEMECP' > /tmp/dv-theme.sh
+#!/bin/bash
+# Copy Clearlooks theme then override colors
+cp -r /usr/share/themes/Clearlooks /root/.themes/DV-Dark
+cat >> /root/.themes/DV-Dark/openbox-3/themerc << 'THEMERC'
+
+# === DV OS overrides ===
+window.active.title.bg: flat solid
+window.active.title.bg.color: #141a16
+window.active.label.text.color: #f0b429
+window.active.border.color: #f0b429
+window.active.button.unpressed.image.color: #d8dccf
+window.active.button.hover.image.color: #f0b429
+window.active.button.pressed.image.color: #f0b429
+
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #0d110d
+window.inactive.label.text.color: #889078
+window.inactive.border.color: #2a3326
+window.inactive.button.unpressed.image.color: #555c48
+
+menu.bg: solid
+menu.bg.color: #12180f
+menu.text.color: #d8dccf
+menu.items.bg: solid
+menu.items.bg.color: #12180f
+menu.items.text.color: #d8dccf
+menu.items.active.bg: solid
+menu.items.active.bg.color: #f0b429
+menu.items.active.text.color: #0a0e0a
+
+border.width: 2
+padding.width: 2
+padding.height: 2
+window.handle.width: 0
+THEMERC
+THEMECP
+bash /tmp/dv-theme.sh
+
+# --- tint2 taskbar ---
+cat << 'TINT' > "$CFG/.config/tint2/tint2rc"
+# DV OS tint2 — Windows-style bottom taskbar
+rounded = 0
+border_width = 1
+border_sides = TBLR
+background_color = #0a0e0a 95
+border_color = #2a3326 100
+background_color_hover = #181f14 95
+border_color_hover = #f0b429 100
+background_color_pressed = #f0b429 100
+border_color_pressed = #f0b429 100
+
+panel_position = bottom center horizontal
+panel_size = 100% 40
+panel_margin = 0 0
+panel_padding = 4 2 4 2
+panel_background_id = 1
+wm_menu = 0
+panel_dock = 1
+panel_pivot_struts = 1
+
+taskbar_mode = all
+taskbar_padding = 2 0 2 0
+taskbar_background_id = 0
+taskbar_active_background_id = 0
+task_icon = 1
+task_text = 1
+task_maximum_size = 190 30
+task_centered = 1
+task_padding = 6 2
+task_font = JetBrains Mono 9
+task_font_color = #d8dccf 100
+task_active_font_color = #f0b429 100
+task_background_id = 0
+task_active_background_id = 0
+task_icon_asb = 100 0 0
+task_active_icon_asb = 100 0 0
+
+systray_padding = 4 2 4 2
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 18
+systray_icon_asb = 100 0 0
+
+time1_format = %H:%M
+time1_font = JetBrains Mono 10
+clock_font_color = #f0b429 100
+clock_padding = 8 2
+clock_background_id = 0
+
+launcher_padding = 4 2 4 2
+launcher_background_id = 0
+launcher_icon_size = 20
+launcher_item_app = /usr/share/applications/dv-start.desktop
+launcher_item_app = /usr/share/applications/kitty.desktop
+launcher_item_app = /usr/share/applications/chromium.desktop
+launcher_item_app = /usr/share/applications/thunar.desktop
+
+mouse_middle = close
+mouse_right = close
+mouse_scroll_up = toggle
+mouse_scroll_down = iconify
+TINT
+
+# --- Start menu button (.desktop that runs rofi drun) ---
+cat << 'STARTMENU' > "$BUILD_DIR/airootfs/usr/share/applications/dv-start.desktop"
+[Desktop Entry]
+Type=Application
+Name=DV Start
+Comment=Application launcher
+Exec=rofi -show drun -show-icons -theme-str 'window {width: 680px; height: 500px; border: 2px; border-color: #f0b429; background-color: #0a0e0a;} * {font: "JetBrains Mono 11"; background-color: #0a0e0a; text-color: #d8dccf;} element selected {background-color: #181f14; text-color: #f0b429;}'
+Icon=system-search
+Terminal=false
+Categories=System;
+STARTMENU
+
+# --- pcmanfm desktop config ---
+cat << 'PCM' > "$CFG/.config/pcmanfm/default/pcmanfm.conf"
+[config]
+bm_open_method=0
+
+[volume]
+mount_on_startup=1
+mount_removable=1
+autorun=1
+autorun_disable=1
+
+[ui]
+always_show_tabs=0
+max_tab_chars=32
+win_width=640
+win_height=480
+splitter_pos=150
+media_in_new_tab=0
+desktop_folder_new_open_dirs=1
+change_tab_on_drop=2
+close_on_last_tab=0
+focus_on_new_tab=1
+mirror_disabled=1
+confirm_delete=1
+show_dimmed=0
+show_hidden=0
+show_thumbs=0
+use_preview=1
+PCM
+
+cat << 'PCMDESK' > "$CFG/.config/pcmanfm/default/desktop-items-0.conf"
+[Desktop]
+WallpaperMode=none
+BackgroundColor=#0a0e0a
+DesktopName=
+
+[Items]
+PCMDESK
+
+# --- Desktop icon launchers ---
+cat << 'MAPDESK' > "$CFG/Desktop/DV-MAP.desktop"
+[Desktop Entry]
+Type=Application
+Name=DV Tactical Map
+Exec=chromium --no-sandbox --app=file:///opt/dv-sitrep/index.html
+Icon=applications-internet
+Terminal=false
+MAPDESK
+
+cat << 'TERMDESK' > "$CFG/Desktop/Terminal.desktop"
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Exec=kitty
+Icon=utilities-terminal
+Terminal=false
+TERMDESK
+
+cat << 'BROWSERDESK' > "$CFG/Desktop/Browser.desktop"
+[Desktop Entry]
+Type=Application
+Name=Browser
+Exec=chromium --no-sandbox
+Icon=web-browser
+Terminal=false
+BROWSERDESK
+
+cat << 'FILESDESK' > "$CFG/Desktop/Files.desktop"
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=thunar
+Icon=system-file-manager
+Terminal=false
+FILESDESK
+
+chmod +x "$CFG/Desktop/"*.desktop
+
+# --- .xinitrc: openbox-session instead of i3 ---
+cat << 'XINIT' > "$CFG/.xinitrc"
+#!/bin/sh
+exec dbus-launch --exit-with-session openbox-session
+XINIT
+chmod +x "$CFG/.xinitrc"
+
+# --- kill polybar autostart (tint2 replaces it) ---
+# (polybar was launched via i3 config; i3 isn't running now so no polybar)
+
+echo "✔ Openbox + tint2 + pcmanfm configured"
+# === END OPENBOX PATCH ===
+
 # 5. Clean pacman cache before building so disk space stays high
 pacman -Scc --noconfirm
 
