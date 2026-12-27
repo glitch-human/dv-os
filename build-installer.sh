@@ -163,7 +163,7 @@ cat > "$OVERLAY/usr/share/applications/dv-settings.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=DV Settings
-Exec=/usr/local/bin/dv-settings-gui
+Exec=kitty -e /usr/local/bin/dv-settings-gui
 Icon=preferences-system
 Terminal=false
 Categories=System;
