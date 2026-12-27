@@ -68,11 +68,10 @@ TARGET_PACKAGES=(
 # This prevents packages already installed in the build container from being
 # omitted from the offline repository needed by pacstrap.
 PACMAN_DB="$WORK/pacman-db"
-PACMAN_ROOT="$WORK/pacman-root"
-mkdir -p "$PACMAN_DB" "$PACMAN_ROOT"
-pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" --root "$PACMAN_ROOT" \
+mkdir -p "$PACMAN_DB"
+pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" \
   --cachedir "$CACHE" -Sy --noconfirm
-pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" --root "$PACMAN_ROOT" \
+pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" \
   --cachedir "$CACHE" -Sw --noconfirm "${TARGET_PACKAGES[@]}"
 shopt -s nullglob
 PKGS=( "$CACHE"/*.pkg.tar.zst "$CACHE"/*.pkg.tar.xz )
