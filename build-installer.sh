@@ -199,7 +199,7 @@ cat > "$OVERLAY/usr/share/applications/dv-tactical.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=DV Tactical Map
-Exec=chromium --no-sandbox --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html
+Exec=chromium --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html
 Icon=applications-internet
 Terminal=false
 Categories=Utility;
