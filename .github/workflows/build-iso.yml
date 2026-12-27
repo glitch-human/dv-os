@@ -48,7 +48,7 @@ jobs:
           fi
           ISO="${ISOS[0]}"
           SIZE=$(stat -c%s "$ISO")
-          sha256sum "$ISO" > "$ISO.sha256"
+          (cd out && sha256sum "$(basename "$ISO")" > "$(basename "$ISO").sha256")
           echo "Built $ISO ($SIZE bytes)"
           if [ "$SIZE" -ge 1900000000 ]; then
             split -b 1024M "$ISO" "$ISO."
