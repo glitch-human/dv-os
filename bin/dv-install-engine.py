@@ -5,10 +5,19 @@ import json, os, re, subprocess, sys, time
 MOUNT = "/mnt/dv-os"
 OFFLINE_REPO = "/opt/dv-os/repo"
 PACMAN_CONF = "/etc/dv-os/installer-pacman.conf"
-PACKAGES = ["base", "linux-hardened", "linux-firmware", "grub", "efibootmgr",
-            "networkmanager", "sudo", "openssh", "git", "python",
-            "nmap", "whois", "bind", "mtr", "tcpdump", "wireshark-cli",
-            "less", "vim", "man-db", "man-pages"]
+PACKAGES = [
+    "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr",
+    "networkmanager", "sudo", "openssh", "git", "python", "curl",
+    "xorg-server", "xorg-xinit", "xorg-xauth", "openbox", "tint2", "rofi",
+    "kitty", "chromium", "thunar", "pcmanfm", "dbus", "dbus-x11", "mesa",
+    "ttf-jetbrains-mono-nerd", "ttf-dejavu",
+    "ufw", "firejail", "dnscrypt-proxy", "apparmor",
+    "nmap", "whois", "bind", "mtr", "tcpdump", "wireshark-cli",
+    "perl-image-exiftool", "gpsd", "pavucontrol", "pipewire",
+    "pipewire-pulse", "pipewire-alsa", "wireplumber",
+    "dosfstools", "e2fsprogs", "cryptsetup", "gptfdisk", "parted",
+    "arch-install-scripts", "less", "vim", "man-db", "man-pages"
+]
 
 def emit(step, name, percent, message):
     print(json.dumps({"type":"progress","step":step,"step_name":name,
@@ -147,7 +156,12 @@ def install(cfg):
     run(["mount",boot_part,MOUNT+"/boot"],5,"Mounting filesystems",100)
 
     run(["pacstrap","-C",PACMAN_CONF,"-K",MOUNT,*PACKAGES],
-        6,"Installing offline base system",100,timeout=3600)
+        6,"Installing offline DV OS system",100,timeout=3600)
+
+    overlay = "/opt/dv-os/target-overlay"
+    if not os.path.isdir(overlay):
+        raise RuntimeError("Installed-system overlay is missing from this ISO")
+    run(["cp","-a",overlay+"/.",MOUNT+"/"],7,"Deploying DV OS desktop and applications",100)
 
     fstab=subprocess.check_output(["genfstab","-U",MOUNT],text=True)
     with open(MOUNT+"/etc/fstab","w",encoding="utf-8") as f: f.write(fstab)
