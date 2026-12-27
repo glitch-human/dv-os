@@ -27,6 +27,7 @@ cat >> "$PROFILE/packages.x86_64" <<'PKGS'
 linux-hardened
 linux-firmware
 networkmanager
+wpa_supplicant
 python
 curl
 dbus
@@ -52,7 +53,7 @@ PKGS
 
 # Complete offline dependency closure for the installed DV OS.
 TARGET_PACKAGES=(
-  base linux-hardened linux-firmware grub efibootmgr networkmanager sudo
+  base linux-hardened linux-firmware grub efibootmgr networkmanager wpa_supplicant sudo
   python git openssh
   xorg-server xorg-xinit xorg-xauth openbox tint2 rofi kitty chromium thunar pcmanfm
   dbus mesa
