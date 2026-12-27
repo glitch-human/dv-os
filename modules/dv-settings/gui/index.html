@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="dv-settings-token" content="__DV_SETTINGS_TOKEN__">
 <title>DV SETTINGS</title>
 <style>
 :root{--bg:#0a0e0a;--bg2:#0d110d;--surface:#12180f;--border:#2a3326;--border-hi:#3d4a36;--text:#d8dccf;--muted:#889078;--dim:#555c48;--accent:#f0b429;--danger:#ff4d5a;--ok:#5a8c6d}
@@ -135,6 +135,12 @@ input:focus,select:focus{border-color:var(--accent);outline:none}
 <script>
 const API = '';
 const $ = id => document.getElementById(id);
+const SETTINGS_TOKEN = document.querySelector('meta[name="dv-settings-token"]').content;
+const nativeFetch = window.fetch.bind(window);
+window.fetch = (url, options = {}) => {
+  options.headers = Object.assign({}, options.headers || {}, {'X-DV-Settings-Token': SETTINGS_TOKEN});
+  return nativeFetch(url, options);
+};
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.onclick = () => {
