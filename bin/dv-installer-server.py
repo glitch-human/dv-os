@@ -26,11 +26,11 @@ def disks():
                     mounts=subprocess.check_output(["lsblk","-nrpo","MOUNTPOINT",path],text=True).splitlines()
                     mounted=any(x.strip() for x in mounts)
                 except Exception: mounted=True
-                excluded=(os.path.realpath(path)==media_real or item.get("ro") in (True,1,"1") or mounted)
+                excluded=(os.path.realpath(path)==media_real or item.get("ro") in (True,1,"1") or mounted or not (bool(item.get("rm")) or item.get("tran") == "usb"))
                 result.append({"path":path,"name":item["name"],"size":item.get("size",0),
                     "model":(item.get("model") or "").strip(),"serial":(item.get("serial") or "").strip(),
                     "transport":item.get("tran") or "","removable":bool(item.get("rm")),
-                    "excluded":excluded,"reason":"Installer media, read-only or mounted" if excluded else ""})
+                    "excluded":excluded,"reason":"Installer media, mounted/read-only, or fixed internal disk (blocked for USB testing)" if excluded else ""})
             walk(item.get("children",[]))
     walk(json.loads(raw).get("blockdevices",[]))
     return result
