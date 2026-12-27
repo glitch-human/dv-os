@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local privileged API for the DV OS installer kiosk."""
 import http.server, json, os, secrets, subprocess, sys, threading, time
+from urllib.parse import urlsplit, parse_qs
 from pathlib import Path
 
 PORT=8789
@@ -34,6 +35,20 @@ def disks():
             walk(item.get("children",[]))
     walk(json.loads(raw).get("blockdevices",[]))
     return result
+
+def partition_list(disk):
+    selected = {d["path"]: d for d in disks()}.get(disk)
+    if not selected or selected["excluded"]:
+        raise ValueError("Selected target disk is unavailable or unsafe")
+    raw = subprocess.check_output(
+        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,FSTYPE,PARTTYPE,PARTLABEL,MOUNTPOINTS",disk],
+        text=True,timeout=10)
+    tree = json.loads(raw).get("blockdevices",[])
+    children = tree[0].get("children",[]) if tree else []
+    return [{"path":p.get("path"),"size":p.get("size",0),"filesystem":p.get("fstype") or "",
+             "parttype":p.get("parttype") or "","label":p.get("partlabel") or "",
+             "mounted":any(x for x in (p.get("mountpoints") or []))}
+            for p in children if p.get("type")=="part"]
 
 def log(message):
     with lock:
@@ -92,6 +107,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path=="/api/disks":
             try: self.send_json({"disks":disks()})
             except Exception as exc: self.send_json({"error":str(exc)},500)
+        elif self.path.startswith("/api/partitions?"):
+            try:
+                query=parse_qs(urlsplit(self.path).query)
+                disk=query.get("disk",[""])[0]
+                self.send_json({"partitions":partition_list(disk)})
+            except Exception as exc: self.send_json({"error":str(exc)},400)
         elif self.path=="/api/progress":
             with lock: snapshot=dict(state)
             snapshot["log"]=snapshot["log"][-100:]
@@ -115,6 +136,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ok,error=start_install(data)
                 self.send_json({"ok":ok,"error":error},200 if ok else 409)
             except Exception as exc: self.send_json({"error":str(exc)},400)
+        elif self.path=="/api/partition-editor":
+            try:
+                length=int(self.headers.get("Content-Length","0"))
+                if length<=0 or length>4096: self.send_json({"error":"Invalid request size"},400); return
+                data=json.loads(self.rfile.read(length))
+                disk=data.get("disk","")
+                selected={d["path"]:d for d in disks()}.get(disk)
+                if not selected or selected["excluded"]:
+                    self.send_json({"error":"Selected target disk is unavailable or unsafe"},400); return
+                env=os.environ.copy()
+                env["DISPLAY"]=":0"
+                env["XAUTHORITY"]="/root/.Xauthority"
+                subprocess.Popen(["xterm","-T","DV OS Manual Partitioning","-e","cfdisk",disk],env=env)
+                self.send_json({"ok":True})
+            except Exception as exc: self.send_json({"error":str(exc)},500)
         elif self.path=="/api/reboot":
             with lock:
                 if state["running"] or not state["done"] or state["error"]:
