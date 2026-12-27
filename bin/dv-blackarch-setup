@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Add the official BlackArch repository to an installed DV OS system.
+# This is an optional online step; the core DV OS remains usable offline.
+set -Eeuo pipefail
+if [[ $EUID -ne 0 ]]; then
+  exec sudo "$0" "$@"
+fi
+command -v curl >/dev/null || { echo "curl is required"; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSLo "$tmp/strap.sh" https://blackarch.org/strap.sh
+echo "dc0737cc75d64d03e9ec2212f989f17cdcf0162c2db5980e256093e293abfb8b  $tmp/strap.sh" | sha256sum -c -
+chmod 755 "$tmp/strap.sh"
+"$tmp/strap.sh"
+pacman -Syu --noconfirm
+echo "BlackArch repository configured. Install tools with pacman -S <package>."
