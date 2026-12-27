@@ -303,6 +303,10 @@ exec dbus-run-session -- openbox-session
 XINIT
 cat > "$ROOT/root/.config/openbox/autostart" <<'AUTO'
 #!/bin/bash
+for i in $(seq 1 50); do
+  curl -fsS http://127.0.0.1:8789/ >/dev/null && break
+  sleep 0.2
+done
 exec chromium --no-sandbox --kiosk --disable-session-crashed-bubble http://127.0.0.1:8789/
 AUTO
 chmod 755 "$ROOT/root/.config/openbox/autostart" "$ROOT/root/.xinitrc"
