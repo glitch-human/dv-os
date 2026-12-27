@@ -71,4 +71,4 @@ jobs:
           fi
           gh release create "$TAG" "${FILES[@]}" \
             --title "DV OS v0.5 — Installer ISO" \
-            --notes "Installer-only ISO. Boot into the installer wizard, select a target disk, configure the system and install DV OS. Large ISO files are split into .aa/.ab/.ac parts. Join parts in order before flashing."
+            --notes "Installer-only ISO. Boot into the installer wizard, select a target USB, configure the system and install DV OS.\n\nIf split into parts, join them in alphabetical order: cat <ISO-name>.aa <ISO-name>.ab [<ISO-name>.ac] > <ISO-name>. Then verify with: sha256sum -c <ISO-name>.sha256. Flash only the reconstructed .iso."
