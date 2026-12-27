@@ -90,7 +90,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
       <button class="btn" id="add-toggle" data-i18n="addModeOff">+ ADD MARKER MODE: OFF</button>
       <div class="sec-title" data-i18n="baseLayer">Base layer</div>
       <div class="field"><select id="layer-select">
-        <option value="dark" data-i18n="layerDark">Dark Tactical</option>
+        <option value="offline">Offline Atlas</option><option value="dark" data-i18n="layerDark">Dark Tactical</option>
         <option value="sat" data-i18n="layerSat">Satellite</option>
         <option value="osm" data-i18n="layerOsm">OpenStreetMap</option>
       </select></div>
@@ -118,6 +118,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
 </div>
 <div id="overlay"><div data-i18n="mapFail">MAP ENGINE FAILED TO LOAD</div></div>
 <script src="vendor/leaflet.js" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
+<script src="vendor/offline-countries.js"></script>
 <script>
 'use strict';
 if (typeof L === 'undefined') { document.getElementById('overlay').style.display='flex'; throw new Error('Leaflet failed'); }
@@ -199,12 +200,20 @@ let markers=[]; try { markers = JSON.parse(localStorage.getItem(STORAGE_KEY)||'[
 const save=()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(markers))}catch(e){}};
 
 const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([55.0,25.0],5);
+const offlineAtlas=L.geoJSON(window.DV_OFFLINE_COUNTRIES||null,{
+  style:{color:'#8fa655',weight:1.1,opacity:.95,fillColor:'#12180f',fillOpacity:.55},
+  onEachFeature:(feature,layer)=>{
+    const name=feature.properties&&(feature.properties.ADMIN||feature.properties.name);
+    if(name) layer.bindTooltip(name,{sticky:true,opacity:.85});
+  }
+});
 const LAYERS={
+  offline:offlineAtlas,
   dark:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'}),
   sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}),
   osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'})
 };
-LAYERS.dark.addTo(map);
+LAYERS.offline.addTo(map);
 document.getElementById('layer-select').addEventListener('change',e=>{Object.values(LAYERS).forEach(l=>map.removeLayer(l));(LAYERS[e.target.value]||LAYERS.dark).addTo(map);});
 
 const markerLayer=L.layerGroup().addTo(map);
