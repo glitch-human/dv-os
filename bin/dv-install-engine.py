@@ -57,7 +57,7 @@ def partition_paths(disk, uefi):
 
 def disk_info(disk):
     raw = subprocess.check_output(
-        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,MODEL,SERIAL,RO,MOUNTPOINTS"],
+        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,MOUNTPOINTS"],
         text=True)
     def walk(nodes):
         for n in nodes:
@@ -74,8 +74,10 @@ def validate_disk(disk):
     node = disk_info(disk)
     if not node: raise ValueError("Target is not a whole disk")
     if node.get("ro") in (True,1,"1"): raise ValueError("Target disk is read-only")
-    if int(node.get("size") or 0) < 16*1024**3:
-        raise ValueError("Target disk is smaller than 16 GiB")
+    if not (bool(node.get("rm")) or node.get("tran") == "usb"):
+        raise ValueError("This testing build only permits removable USB target disks; internal disks are blocked")
+    if int(node.get("size") or 0) < 12*1024**3:
+        raise ValueError("Target disk is smaller than 12 GiB")
     descendants = subprocess.check_output(["lsblk","-nrpo","MOUNTPOINT",disk],text=True).splitlines()
     if any(x.strip() for x in descendants):
         raise ValueError("Target disk or one of its partitions is mounted")
