@@ -3,7 +3,7 @@ name: Build DV OS ISO
 on:
   workflow_dispatch:
   push:
-    branches: [main, milestone-1-fixes]
+    branches: [main, milestone-1-fixes, installer-wizard-rebuild]
 
 permissions:
   contents: write
