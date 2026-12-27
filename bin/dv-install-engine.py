@@ -57,7 +57,7 @@ def partition_paths(disk, uefi):
 
 def disk_info(disk):
     raw = subprocess.check_output(
-        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,PARTTYPE,MOUNTPOINTS"],
+        ["lsblk","-J","-b","--tree","-o","NAME,PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,PARTTYPE,MOUNTPOINTS"],
         text=True)
     def walk(nodes):
         for n in nodes:
