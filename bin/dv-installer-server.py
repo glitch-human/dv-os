@@ -6,21 +6,13 @@ from pathlib import Path
 PORT=8789
 GUI=Path("/opt/dv-installer/index.html")
 ENGINE="/usr/local/bin/dv-install-engine.py"
-state={"running":False,"done":False,"error":None,"step":0,"step_name":"Ready",
-       "percent":0,"log":[],"started":None}
+state={"running":False,"done":False,"error":None,"step":0,"step_name":"Ready","percent":0,"log":[]}
 lock=threading.RLock()
 token=secrets.token_urlsafe(32)
 
-def log(message):
-    with lock:
-        state["log"].append(str(message)[:1000])
-        state["log"]=state["log"][-500:]
-
 def disks():
-    raw=subprocess.check_output(["lsblk","-J","-b","-o",
-        "NAME,PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,MOUNTPOINTS"],text=True,timeout=10)
-    media=subprocess.run(["findmnt","-n","-o","SOURCE","/run/archiso/bootmnt"],
-        text=True,capture_output=True,timeout=5).stdout.strip()
+    raw=subprocess.check_output(["lsblk","-J","-b","-o","NAME,PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,MOUNTPOINTS"],text=True,timeout=10)
+    media=subprocess.run(["findmnt","-n","-o","SOURCE","/run/archiso/bootmnt"],text=True,capture_output=True,timeout=5).stdout.strip()
     media_real=os.path.realpath(media.split("[",1)[0]) if media.startswith("/dev/") else ""
     if media_real:
         parent=subprocess.run(["lsblk","-no","PKNAME",media_real],text=True,capture_output=True).stdout.strip()
@@ -37,30 +29,31 @@ def disks():
                 excluded=(os.path.realpath(path)==media_real or item.get("ro") in (True,1,"1") or mounted)
                 result.append({"path":path,"name":item["name"],"size":item.get("size",0),
                     "model":(item.get("model") or "").strip(),"serial":(item.get("serial") or "").strip(),
-                    "transport":item.get("tran") or "","removable":bool(item.get("rm"),
+                    "transport":item.get("tran") or "","removable":bool(item.get("rm")),
                     "excluded":excluded,"reason":"Installer media, read-only or mounted" if excluded else ""})
             walk(item.get("children",[]))
     walk(json.loads(raw).get("blockdevices",[]))
     return result
 
+def log(message):
+    with lock:
+        state["log"].append(str(message)[:1000])
+        state["log"]=state["log"][-500:]
+
 def start_install(data):
     with lock:
         if state["running"]: return False,"An installation is already running"
-        state.update({"running":True,"done":False,"error":None,"step":0,
-            "step_name":"Starting","percent":0,"log":[],"started":time.time()})
+        state.update({"running":True,"done":False,"error":None,"step":0,"step_name":"Starting","percent":0,"log":[]})
     def worker():
         try:
-            proc=subprocess.Popen([sys.executable,ENGINE],stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+            proc=subprocess.Popen([sys.executable,ENGINE],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
             output,_=proc.communicate(json.dumps(data),timeout=7200)
             for line in output.splitlines():
                 try: event=json.loads(line)
                 except json.JSONDecodeError: log(line); continue
                 if event.get("type")=="progress":
                     with lock:
-                        state["step"]=event.get("step",0)
-                        state["step_name"]=event.get("step_name","")
-                        state["percent"]=event.get("percent",0)
+                        state["step"]=event.get("step",0); state["step_name"]=event.get("step_name",""); state["percent"]=event.get("percent",0)
                     log(event.get("message",""))
                 elif event.get("type")=="log": log(event.get("message",""))
                 elif event.get("type")=="error":
@@ -68,7 +61,7 @@ def start_install(data):
                 elif event.get("type")=="done":
                     with lock: state["done"]=True
             if proc.returncode!=0:
-                with lock: state["error"]=state["error"] or f"Installer engine exited with code {proc.returncode}"
+                with lock: state["error"]=state["error"] or "Installer engine exited with code "+str(proc.returncode)
             elif not state["done"]:
                 with lock: state["error"]="Installer exited without a completion event"
         except Exception as exc:
@@ -108,19 +101,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path=="/api/install":
             try:
                 length=int(self.headers.get("Content-Length","0"))
-                if length<=0 or length>16384:
-                    self.send_json({"error":"Invalid request size"},400); return
+                if length<=0 or length>16384: self.send_json({"error":"Invalid request size"},400); return
                 data=json.loads(self.rfile.read(length))
-                allowed={"disk","disk_identity","confirm_text","encryption","luks_pass",
-                    "root_pass","username","user_pass","locale","keymap","timezone","hostname"}
-                if set(data)-allowed:
-                    self.send_json({"error":"Unexpected configuration fields"},400); return
+                allowed={"disk","disk_identity","confirm_text","encryption","luks_pass","root_pass","username","user_pass","locale","keymap","timezone","hostname"}
+                if set(data)-allowed: self.send_json({"error":"Unexpected configuration fields"},400); return
                 selected={d["path"]:d for d in disks()}.get(data.get("disk"))
-                if not selected or selected["excluded"]:
-                    self.send_json({"error":"Selected disk is unavailable or unsafe"},400); return
+                if not selected or selected["excluded"]: self.send_json({"error":"Selected disk is unavailable or unsafe"},400); return
                 identity={"size":selected["size"],"model":selected["model"],"serial":selected["serial"]}
-                if data.get("disk_identity")!=identity:
-                    self.send_json({"error":"Disk identity changed. Refresh the disk list."},409); return
+                if data.get("disk_identity")!=identity: self.send_json({"error":"Disk identity changed. Refresh the disk list."},409); return
+                if data.get("confirm_text")!="ERASE "+data.get("disk",""): self.send_json({"error":"Destructive confirmation does not match target disk"},400); return
                 ok,error=start_install(data)
                 self.send_json({"ok":ok,"error":error},200 if ok else 409)
             except Exception as exc: self.send_json({"error":str(exc)},400)
@@ -128,8 +117,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             with lock:
                 if state["running"] or not state["done"] or state["error"]:
                     self.send_json({"error":"Installation has not completed successfully"},409); return
-            subprocess.Popen(["systemctl","reboot"])
-            self.send_json({"ok":True})
+            subprocess.Popen(["systemctl","reboot"]); self.send_json({"ok":True})
         else: self.send_error(404)
 
 if __name__=="__main__":
