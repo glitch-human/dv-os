@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $EUID -ne 0 ]]; then
+  exec sudo -E /usr/local/bin/dv-install-gui "$@"
+fi
+exec /usr/bin/python3 /opt/dv-install/gui/installer.py
