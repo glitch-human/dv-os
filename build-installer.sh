@@ -30,7 +30,6 @@ networkmanager
 python
 curl
 dbus
-dbus-x11
 xorg-server
 xorg-xinit
 xorg-xauth
@@ -249,7 +248,7 @@ if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then
 fi
 BASH
 cat > "$OVERLAY/etc/skel/.xinitrc" <<'XINIT'
-exec dbus-launch --exit-with-session openbox-session
+exec dbus-run-session -- openbox-session
 XINIT
 
 # Installer kiosk boots directly into the installer, not a live desktop.
