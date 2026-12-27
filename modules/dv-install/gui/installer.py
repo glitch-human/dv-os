@@ -1,283 +1,100 @@
 #!/usr/bin/env python3
-"""DV OS graphical installer wizard."""
-import json
-import os
-import subprocess
-import threading
-import gi
-
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib
-
-ENGINE = "/usr/local/bin/dv-install-engine.py"
-
-def run_cmd(args):
-    return subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
-
-class Installer(Gtk.Window):
-    def __init__(self):
-        super().__init__(title="DV OS Installer")
-        self.set_default_size(850, 720)
-        self.set_position(Gtk.WindowPosition.CENTER)
-        self.connect("destroy", Gtk.main_quit)
-        self.set_border_width(18)
-
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.add(outer)
-        title = Gtk.Label()
-        title.set_markup('<span size="xx-large" weight="bold" foreground="#f0b429">DV OS INSTALLER</span>')
-        title.set_xalign(0)
-        outer.pack_start(title, False, False, 0)
-        subtitle = Gtk.Label(label="Install a bootable DV OS system with optional LUKS2 encryption.")
-        subtitle.set_xalign(0)
-        outer.pack_start(subtitle, False, False, 0)
-
-        grid = Gtk.Grid(column_spacing=14, row_spacing=12)
-        outer.pack_start(grid, False, False, 0)
-        row = 0
-
-        self.disk = Gtk.ComboBoxText()
-        self.disks = {}
-        self.refresh_disks()
-        self.add_row(grid, row, "Installation disk", self.disk); row += 1
-
-        refresh = Gtk.Button(label="Refresh disks")
-        refresh.connect("clicked", lambda *_: self.refresh_disks())
-        grid.attach(refresh, 2, 0, 1, 1)
-
-        self.mode = Gtk.ComboBoxText()
-        self.mode.append("uefi", "UEFI (detected)" if os.path.isdir("/sys/firmware/efi") else "UEFI")
-        self.mode.append("bios", "Legacy BIOS")
-        self.mode.set_active_id("uefi" if os.path.isdir("/sys/firmware/efi") else "bios")
-        self.add_row(grid, row, "Boot mode", self.mode); row += 1
-
-        self.language = Gtk.ComboBoxText()
-        for ident, label in [
-            ("en_US.UTF-8", "English"),
-            ("fi_FI.UTF-8", "Suomi"),
-            ("uk_UA.UTF-8", "Українська"),
-        ]:
-            self.language.append(ident, label)
-        self.language.set_active_id("en_US.UTF-8")
-        self.add_row(grid, row, "Language", self.language); row += 1
-
-        self.keymap = Gtk.ComboBoxText()
-        for ident, label in [("us", "US"), ("fi", "Finnish"), ("ua", "Ukrainian")]:
-            self.keymap.append(ident, label)
-        self.keymap.set_active_id("us")
-        self.add_row(grid, row, "Keyboard layout", self.keymap); row += 1
-
-        self.timezone = Gtk.Entry()
-        self.timezone.set_text("Europe/Helsinki")
-        self.add_row(grid, row, "Timezone", self.timezone); row += 1
-
-        self.username = Gtk.Entry()
-        self.username.set_text("dvuser")
-        self.add_row(grid, row, "Username", self.username); row += 1
-
-        self.userpass = self.password_entry()
-        self.add_row(grid, row, "User password (10+ chars)", self.userpass); row += 1
-
-        self.rootpass = self.password_entry()
-        self.add_row(grid, row, "Root password (10+ chars)", self.rootpass); row += 1
-
-        self.encrypt = Gtk.CheckButton(label="Encrypt system partition with LUKS2 (recommended)")
-        self.encrypt.set_active(True)
-        grid.attach(self.encrypt, 1, row, 2, 1); row += 1
-
-        self.lukspass = self.password_entry()
-        self.add_row(grid, row, "LUKS passphrase (12+ chars)", self.lukspass); row += 1
-
-        self.disk_confirm = Gtk.Entry()
-        self.disk_confirm.set_placeholder_text("Type the full disk path, e.g. /dev/sda")
-        self.add_row(grid, row, "Confirm disk erase", self.disk_confirm); row += 1
-
-        warning = Gtk.Label()
-        warning.set_markup('<span foreground="#ff6b6b" weight="bold">WARNING: Every partition and all data on the selected disk will be destroyed.</span>')
-        warning.set_xalign(0)
-        warning.set_line_wrap(True)
-        outer.pack_start(warning, False, False, 0)
-
-        self.ack = Gtk.CheckButton(label="I understand that the selected disk will be erased.")
-        outer.pack_start(self.ack, False, False, 0)
-
-        self.progress = Gtk.ProgressBar()
-        self.progress.set_show_text(True)
-        self.progress.set_text("Ready")
-        outer.pack_start(self.progress, False, False, 0)
-
-        self.logview = Gtk.TextView()
-        self.logview.set_editable(False)
-        self.logview.set_monospace(True)
-        self.logview.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_min_content_height(180)
-        scroll.add(self.logview)
-        outer.pack_start(scroll, True, True, 0)
-
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        outer.pack_start(buttons, False, False, 0)
-        self.install_btn = Gtk.Button(label="ERASE DISK AND INSTALL DV OS")
-        self.install_btn.get_style_context().add_class("destructive-action")
-        self.install_btn.connect("clicked", self.start_install)
-        buttons.pack_end(self.install_btn, False, False, 0)
-        quit_btn = Gtk.Button(label="Quit")
-        quit_btn.connect("clicked", lambda *_: Gtk.main_quit())
-        buttons.pack_end(quit_btn, False, False, 0)
-
-        self.encrypt.connect("toggled", self.toggle_luks)
-        self.toggle_luks()
-
-    def add_row(self, grid, row, label, widget):
-        lab = Gtk.Label(label=label)
-        lab.set_xalign(0)
-        grid.attach(lab, 0, row, 1, 1)
-        grid.attach(widget, 1, row, 1, 1)
-
-    def password_entry(self):
-        entry = Gtk.Entry()
-        entry.set_visibility(False)
-        entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
-        return entry
-
-    def refresh_disks(self):
-        active = self.disk.get_active_id() if hasattr(self, "disk") else None
-        self.disk.remove_all()
-        self.disks = {}
-        try:
-            data = json.loads(run_cmd(["lsblk", "-J", "-b", "-d", "-o", "NAME,SIZE,MODEL,TYPE,RO"]))
-            for item in data.get("blockdevices", []):
-                if item.get("type") != "disk" or item.get("ro"):
-                    continue
-                path = "/dev/" + item["name"]
-                size = int(item.get("size") or 0) / (1024 ** 3)
-                model = (item.get("model") or "Disk").strip()
-                label = f"{path} — {size:.1f} GB — {model}"
-                self.disk.append(path, label)
-                self.disks[path] = label
-        except Exception:
-            pass
-        if active and active in self.disks:
-            self.disk.set_active_id(active)
-        elif self.disks:
-            self.disk.set_active(0)
-
-    def toggle_luks(self, *_):
-        self.lukspass.set_sensitive(self.encrypt.get_active())
-
-    def append_log(self, line):
-        buf = self.logview.get_buffer()
-        end = buf.get_end_iter()
-        buf.insert(end, line + "\n")
-        mark = buf.create_mark(None, buf.get_end_iter(), False)
-        self.logview.scroll_to_mark(mark, 0.0, True, 0.0, 1.0)
-
-    def start_install(self, *_):
-        disk = self.disk.get_active_id()
-        if not disk:
-            self.error("No installation disk is available.")
-            return
-        if not self.ack.get_active():
-            self.error("Confirm that the selected disk will be erased.")
-            return
-        if self.disk_confirm.get_text().strip() != disk:
-            self.error(f"Type {disk} exactly in the confirmation field.")
-            return
-        if self.userpass.get_text() != self.rootpass.get_text() and False:
-            pass
-        if len(self.userpass.get_text()) < 10 or len(self.rootpass.get_text()) < 10:
-            self.error("User and root passwords must be at least 10 characters.")
-            return
-        if self.encrypt.get_active() and len(self.lukspass.get_text()) < 12:
-            self.error("LUKS passphrase must be at least 12 characters.")
-            return
-        if not self.username.get_text().strip():
-            self.error("Enter a username.")
-            return
-        if self.encrypt.get_active():
-            dialog = Gtk.MessageDialog(
-                transient_for=self, flags=0, message_type=Gtk.MessageType.WARNING,
-                buttons=Gtk.ButtonsType.CANCEL,
-                text="Confirm destructive installation"
-            )
-            dialog.format_secondary_text(
-                f"This will erase {disk}. LUKS2 encrypts the system partition; the separate boot partition remains unencrypted. Continue only if you have backed up important data."
-            )
-            dialog.add_button("Erase disk and continue", Gtk.ResponseType.ACCEPT)
-            response = dialog.run()
-            dialog.destroy()
-            if response != Gtk.ResponseType.ACCEPT:
-                return
-
-        config = {
-            "disk": disk,
-            "typed_confirmation": self.disk_confirm.get_text().strip(),
-            "mode": self.mode.get_active_id(),
-            "language": self.language.get_active_id(),
-            "keymap": self.keymap.get_active_id(),
-            "timezone": self.timezone.get_text().strip(),
-            "username": self.username.get_text().strip(),
-            "user_password": self.userpass.get_text(),
-            "root_password": self.rootpass.get_text(),
-            "encrypt": self.encrypt.get_active(),
-            "luks_password": self.lukspass.get_text() if self.encrypt.get_active() else "",
-        }
-        self.install_btn.set_sensitive(False)
-        self.progress.set_text("Installing — do not power off")
-        self.append_log("Starting installation. Do not remove power or installation media.")
-        threading.Thread(target=self.worker, args=(config,), daemon=True).start()
-
-    def worker(self, config):
-        try:
-            proc = subprocess.Popen(
-                ["/usr/bin/python3", ENGINE],
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, bufsize=1
-            )
-            payload = json.dumps(config)
-            proc.stdin.write(payload)
-            proc.stdin.close()
-            for line in proc.stdout:
-                GLib.idle_add(self.append_log, line.rstrip())
-            code = proc.wait()
-            GLib.idle_add(self.finished, code)
-        except Exception as exc:
-            GLib.idle_add(self.append_log, "Installer launch failed: " + str(exc))
-            GLib.idle_add(self.finished, 1)
-        finally:
-            for key in ("user_password", "root_password", "luks_password"):
-                config[key] = ""
-
-    def finished(self, code):
-        self.install_btn.set_sensitive(True)
-        if code == 0:
-            self.progress.set_fraction(1.0)
-            self.progress.set_text("Installation complete")
-            self.append_log("SUCCESS: remove the USB/SD installer and reboot.")
-            dialog = Gtk.MessageDialog(
-                transient_for=self, flags=0, message_type=Gtk.MessageType.INFO,
-                buttons=Gtk.ButtonsType.OK, text="DV OS installation completed"
-            )
-            dialog.format_secondary_text("The installation checks passed. Remove the installation media and reboot.")
-            dialog.run()
-            dialog.destroy()
-        else:
-            self.progress.set_text("Installation failed — see log")
-            self.append_log("FAILED: the target may be partially installed. Do not reboot into it.")
-            self.error("Installation failed. Review the log for the first error. No success is reported.")
-
-    def error(self, message):
-        dialog = Gtk.MessageDialog(
-            transient_for=self, flags=0, message_type=Gtk.MessageType.ERROR,
-            buttons=Gtk.ButtonsType.OK, text="DV OS Installer"
-        )
-        dialog.format_secondary_text(message)
-        dialog.run()
-        dialog.destroy()
-
-if __name__ == "__main__":
-    if os.geteuid() != 0:
-        print("Run as root.", file=sys.stderr)
-        sys.exit(1)
-    Installer().show_all()
-    Gtk.main()
+"""DV OS graphical installation wizard."""
+import json, os, re, subprocess, threading, gi
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk,GLib
+ENGINE="/usr/local/bin/dv-install-engine.py"
+class Wizard(Gtk.Window):
+ def __init__(self):
+  super().__init__(title="DV OS Installer");self.set_default_size(850,700);self.set_border_width(20);self.connect("destroy",Gtk.main_quit)
+  root=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10);self.add(root)
+  title=Gtk.Label();title.set_markup('<span size="24000" weight="bold" foreground="#f0b429">DV OS INSTALLER</span>');title.set_xalign(0);root.pack_start(title,False,False,0)
+  sub=Gtk.Label(label="Secure system deployment");sub.set_xalign(0);root.pack_start(sub,False,False,0)
+  grid=Gtk.Grid(column_spacing=12,row_spacing=9);root.pack_start(grid,False,False,0)
+  def row(n,label,w):
+   l=Gtk.Label(label=label);l.set_xalign(0);grid.attach(l,0,n,1,1);grid.attach(w,1,n,2,1)
+  self.lang=Gtk.ComboBoxText()
+  for k,v in [("en_US.UTF-8","English"),("fi_FI.UTF-8","Suomi"),("uk_UA.UTF-8","Українська")]:self.lang.append(k,v)
+  self.lang.set_active_id("en_US.UTF-8");row(0,"Language",self.lang)
+  self.key=Gtk.ComboBoxText()
+  for k,v in [("us","US"),("fi","Finnish"),("ua","Ukrainian")]:self.key.append(k,v)
+  self.key.set_active_id("us");row(1,"Keyboard layout",self.key)
+  self.tz=Gtk.Entry();self.tz.set_text("Europe/Helsinki");row(2,"Timezone",self.tz)
+  self.disk=Gtk.ComboBoxText();self.refresh();row(3,"Installation disk",self.disk)
+  b=Gtk.Button(label="Refresh disks");b.connect("clicked",lambda *_:self.refresh());grid.attach(b,3,3,1,1)
+  self.mode=Gtk.ComboBoxText();self.mode.append("uefi","UEFI");self.mode.append("bios","Legacy BIOS")
+  self.mode.set_active_id("uefi" if os.path.isdir("/sys/firmware/efi") else "bios");self.mode.set_sensitive(False);row(4,"Detected boot mode",self.mode)
+  self.enc=Gtk.CheckButton(label="Enable LUKS2 system encryption (recommended)");self.enc.set_active(True);root.pack_start(self.enc,False,False,0)
+  self.lp=self.entry("LUKS passphrase — 12 characters minimum",True);root.pack_start(self.lp,False,False,0)
+  self.lp2=self.entry("Confirm LUKS passphrase",True);root.pack_start(self.lp2,False,False,0)
+  self.user=self.entry("New username",False,"dvuser");root.pack_start(self.user,False,False,0)
+  self.up=self.entry("User password — 10 characters minimum",True);root.pack_start(self.up,False,False,0)
+  self.up2=self.entry("Confirm user password",True);root.pack_start(self.up2,False,False,0)
+  self.rp=self.entry("Root password — 10 characters minimum",True);root.pack_start(self.rp,False,False,0)
+  self.rp2=self.entry("Confirm root password",True);root.pack_start(self.rp2,False,False,0)
+  self.confirm=self.entry("Type exact disk path, e.g. /dev/sda");row(5,"Confirm disk erase",self.confirm)
+  warning=Gtk.Label();warning.set_xalign(0);warning.set_line_wrap(True);warning.set_markup('<span foreground="#ffb454"><b>WARNING:</b> Every partition and all data on the selected disk will be erased. The separate boot partition is not encrypted.</span>');root.pack_start(warning,False,False,0)
+  self.ack=Gtk.CheckButton(label="I have backed up my files and understand this will erase the selected disk.");root.pack_start(self.ack,False,False,0)
+  self.logbuf=Gtk.TextBuffer();self.logview=Gtk.TextView(buffer=self.logbuf);self.logview.set_editable(False);self.logview.set_monospace(True)
+  sc=Gtk.ScrolledWindow();sc.set_min_content_height(180);sc.add(self.logview);root.pack_start(sc,True,True,0)
+  self.status=Gtk.Label(label="READY");self.status.set_xalign(0);root.pack_start(self.status,False,False,0)
+  self.install=Gtk.Button(label="ERASE DISK AND INSTALL DV OS");self.install.connect("clicked",self.start);root.pack_end(self.install,False,False,0)
+  self.show_all()
+ def entry(self,placeholder,secret=False,default=""):
+  e=Gtk.Entry();e.set_placeholder_text(placeholder);e.set_visibility(not secret)
+  if default:e.set_text(default)
+  return e
+ def refresh(self):
+  self.disk.remove_all()
+  try:
+   out=subprocess.check_output(["lsblk","-dnpo","NAME,SIZE,MODEL,TYPE,RO"],text=True)
+   for line in out.splitlines():
+    p=line.split(None,4)
+    if len(p)>=4 and p[3]=="disk" and (len(p)<5 or p[4]=="0"):self.disk.append(p[0],f"{p[0]} | {p[1]} | {p[2] if len(p)>2 else 'Disk'}")
+   if self.disk.get_active_id() is None:self.disk.set_active(0)
+  except Exception as e:self.status.set_text("Disk detection error: "+str(e))
+ def error(self,s):
+  d=Gtk.MessageDialog(transient_for=self,flags=0,message_type=Gtk.MessageType.ERROR,buttons=Gtk.ButtonsType.OK,text="DV OS Installer");d.format_secondary_text(s);d.run();d.destroy()
+ def start(self,*_):
+  disk=self.disk.get_active_id();user=self.user.get_text().strip();enc=self.enc.get_active()
+  if not disk:return self.error("No writable installation disk detected.")
+  if not self.ack.get_active():return self.error("Confirm that you understand the disk will be erased.")
+  if self.confirm.get_text().strip()!=disk:return self.error("Type the exact disk path shown in the selector.")
+  if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}",user):return self.error("Username must use letters, numbers, _ or - (maximum 32).")
+  if len(self.up.get_text())<10 or self.up.get_text()!=self.up2.get_text():return self.error("User passwords must match and be at least 10 characters.")
+  if len(self.rp.get_text())<10 or self.rp.get_text()!=self.rp2.get_text():return self.error("Root passwords must match and be at least 10 characters.")
+  if enc and (len(self.lp.get_text())<12 or self.lp.get_text()!=self.lp2.get_text()):return self.error("LUKS passphrases must match and be at least 12 characters.")
+  if not self.tz.get_text().strip():return self.error("Enter a timezone such as Europe/Helsinki.")
+  d=Gtk.MessageDialog(transient_for=self,flags=0,message_type=Gtk.MessageType.WARNING,buttons=Gtk.ButtonsType.NONE,text="FINAL DESTRUCTIVE CONFIRMATION")
+  d.format_secondary_text(f"ALL DATA ON {disk} WILL BE ERASED. LUKS protects the system partition; /boot remains unencrypted.")
+  d.add_button("Cancel",Gtk.ResponseType.CANCEL);d.add_button("ERASE DISK AND INSTALL",Gtk.ResponseType.ACCEPT)
+  response=d.run();d.destroy()
+  if response!=Gtk.ResponseType.ACCEPT:return
+  cfg={"disk":disk,"typed_confirmation":disk,"mode":self.mode.get_active_id(),"language":self.lang.get_active_id(),"keymap":self.key.get_active_id(),"timezone":self.tz.get_text().strip(),"username":user,"user_password":self.up.get_text(),"root_password":self.rp.get_text(),"encrypt":enc,"luks_password":self.lp.get_text() if enc else ""}
+  self.install.set_sensitive(False);self.status.set_text("INSTALLING — DO NOT POWER OFF")
+  self.append("Starting installer. Do not remove media or power off.")
+  threading.Thread(target=self.worker,args=(cfg,),daemon=True).start()
+ def append(self,line):
+  it=self.logbuf.get_end_iter();self.logbuf.insert(it,line+"\n")
+  return False
+ def worker(self,cfg):
+  try:
+   p=subprocess.Popen(["/usr/bin/python3",ENGINE],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
+   p.stdin.write(json.dumps(cfg));p.stdin.close()
+   for line in p.stdout:GLib.idle_add(self.append,line.rstrip())
+   code=p.wait();GLib.idle_add(self.finish,code)
+  except Exception as e:GLib.idle_add(self.finish,1);GLib.idle_add(self.append,"FATAL: "+str(e))
+  finally:
+   for k in ("user_password","root_password","luks_password"):cfg[k]=""
+ def finish(self,code):
+  if code==0:
+   self.status.set_text("INSTALLATION COMPLETE — REMOVE INSTALLER MEDIA AND REBOOT")
+   self.install.set_label("Installation complete");self.install.set_sensitive(False)
+   d=Gtk.MessageDialog(transient_for=self,flags=0,message_type=Gtk.MessageType.INFO,buttons=Gtk.ButtonsType.OK,text="DV OS installed")
+   d.format_secondary_text("Verification passed. Remove the installation media and reboot.");d.run();d.destroy()
+  else:
+   self.status.set_text("INSTALLATION FAILED — DO NOT BOOT TARGET DISK");self.install.set_sensitive(True)
+   self.error("Installation failed. Review the log. The target may be partially installed.")
+if __name__=="__main__":
+ if os.geteuid()!=0:raise SystemExit("Run installer as root.")
+ Wizard().show_all();Gtk.main()
