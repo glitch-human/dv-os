@@ -35,6 +35,7 @@ xorg-server
 xorg-xinit
 xorg-xauth
 openbox
+xterm
 chromium
 ttf-jetbrains-mono
 ttf-dejavu
