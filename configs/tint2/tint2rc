@@ -1,30 +1,29 @@
+# DV OS tint2 — TOP bar that reserves space (apps stay below)
+
 rounded = 0
 border_width = 1
-border_sides = TBLR
-background_color = #0a0e0a 95
+border_sides = B
+background_color = #0a0e0a 97
 border_color = #2a3326 100
-background_color_hover = #181f14 95
-border_color_hover = #f0b429 100
-background_color_pressed = #f0b429 100
-border_color_pressed = #f0b429 100
 
-panel_position = bottom center horizontal
-panel_size = 100% 40
-panel_margin = 0 0
+panel_position = top center horizontal
+panel_size = 100% 32
+panel_monitor = all
 panel_padding = 4 2 4 2
+panel_margin = 0 0
 panel_background_id = 1
 wm_menu = 0
 panel_dock = 1
-strut_policy = follow_size
 panel_pivot_struts = 0
+panel_layer = top
 
-taskbar_mode = all
+taskbar_mode = single_desktop
 taskbar_padding = 2 0 2 0
 taskbar_background_id = 0
 taskbar_active_background_id = 0
 task_icon = 1
 task_text = 1
-task_maximum_size = 180 30
+task_maximum_size = 190 28
 task_centered = 1
 task_padding = 6 2
 task_font = JetBrains Mono 9
@@ -38,19 +37,19 @@ task_active_icon_asb = 100 0 0
 systray_padding = 4 2 4 2
 systray_background_id = 0
 systray_sort = ascending
-systray_icon_size = 18
+systray_icon_size = 16
 systray_icon_asb = 100 0 0
 
 time1_format = %H:%M
 time1_font = JetBrains Mono 10
-clock_font_color = #f0b429 100
-clock_padding = 8 2
-clock_background_id = 0
+time1_font_color = #f0b429 100
+time1_padding = 8 2
 
 launcher_padding = 4 2 4 2
 launcher_background_id = 0
-launcher_icon_size = 20
+launcher_icon_size = 18
 launcher_item_app = /usr/share/applications/dv-start.desktop
+launcher_item_app = /usr/share/applications/dv-settings.desktop
 launcher_item_app = /usr/share/applications/dv-terminal.desktop
 launcher_item_app = /usr/share/applications/dv-browser.desktop
 launcher_item_app = /usr/share/applications/dv-files.desktop
@@ -68,6 +67,4 @@ execp_has_icon = 0
 execp_cache_icon = 0
 execp_font = JetBrains Mono 9
 execp_font_color = #f0b429 100
-execp_background_id = 0
-execp_centered = 0
 execp_padding = 4 0

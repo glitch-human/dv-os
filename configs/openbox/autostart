@@ -1,3 +1,7 @@
 #!/bin/bash
+tint2 -c "$HOME/.config/tint2/tint2rc" &
 pcmanfm --desktop &
-conky -c "$HOME/.config/conky/conky.conf" &
+(sleep 3
+ if [ -d /run/archiso/bootmnt ]; then
+   /usr/local/bin/dv-install-gui &
+ fi) &

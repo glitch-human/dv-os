@@ -39,7 +39,8 @@ jobs:
           echo "size_mb=$((SIZE / 1024 / 1024))" >> $GITHUB_OUTPUT
           echo "ISO: $ISO"
           echo "Size: $((SIZE / 1024 / 1024)) MB"
-          if [ "$SIZE" -gt 1900000000 ]; then
+          # GitHub release limit is exactly 2 GiB (2147483647 bytes)
+          if [ "$SIZE" -ge 2147483647 ]; then
             echo "needs_split=true" >> $GITHUB_OUTPUT
           else
             echo "needs_split=false" >> $GITHUB_OUTPUT
@@ -51,7 +52,7 @@ jobs:
           cd out
           ISO=$(ls *.iso | head -1)
           echo "Splitting $ISO..."
-          split -b 1900M "$ISO" "${ISO}.part-"
+          split -b 1024M "$ISO" "${ISO}.part-"
           rm "$ISO"
           ls -lh
 

@@ -1,0 +1,7 @@
+#!/bin/bash
+if [ "$EUID" -ne 0 ]; then exec sudo "$0" "$@"; fi
+if ! pgrep -f "dv-settings-server.py" >/dev/null 2>&1; then
+  nohup python3 /usr/local/bin/dv-settings-server.py >/tmp/dv-settings-server.log 2>&1 &
+  sleep 1
+fi
+exec chromium --no-sandbox --app=http://127.0.0.1:8788/

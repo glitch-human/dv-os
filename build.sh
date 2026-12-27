@@ -914,4 +914,70 @@ cp "$CFG/.bash_profile" "$SKEL/.bash_profile" 2>/dev/null || true
 
 # === END DV v0.5.5 ===
 
+
+# === v0.6.1 SETTINGS TOPBAR ===
+# 1. tint2 back at top (replaces conky)
+mkdir -p "$CFG/.config/tint2" "$SKEL/.config/tint2"
+cp "$SCRIPT_DIR/configs/tint2/tint2rc" "$CFG/.config/tint2/tint2rc"
+cp "$SCRIPT_DIR/configs/tint2/tint2rc" "$SKEL/.config/tint2/tint2rc"
+
+# 2. Remove conky config (no longer needed)
+rm -rf "$CFG/.config/conky" "$SKEL/.config/conky" 2>/dev/null || true
+sed -i '/^conky$/d' "$BUILD_DIR/packages.x86_64" 2>/dev/null || true
+
+# 3. New autostart (tint2 top + pcmanfm + installer launch)
+cp "$SCRIPT_DIR/configs/openbox/autostart" "$CFG/.config/openbox/autostart"
+cp "$SCRIPT_DIR/configs/openbox/autostart" "$SKEL/.config/openbox/autostart"
+chmod 755 "$CFG/.config/openbox/autostart" "$SKEL/.config/openbox/autostart"
+
+# 4. Settings GUI files
+mkdir -p "$BUILD_DIR/airootfs/opt/dv-settings/gui"
+cp "$SCRIPT_DIR/modules/dv-settings/gui/index.html" "$BUILD_DIR/airootfs/opt/dv-settings/gui/"
+cp "$SCRIPT_DIR/bin/dv-settings-server.py" "$BUILD_DIR/airootfs/usr/local/bin/"
+cp "$SCRIPT_DIR/bin/dv-settings-gui" "$BUILD_DIR/airootfs/usr/local/bin/"
+chmod 755 "$BUILD_DIR/airootfs/usr/local/bin/dv-settings-server.py" "$BUILD_DIR/airootfs/usr/local/bin/dv-settings-gui"
+
+APPS="$BUILD_DIR/airootfs/usr/share/applications"
+cat > "$APPS/dv-settings.desktop" << 'DE'
+[Desktop Entry]
+Type=Application
+Name=DV Settings
+Comment=System settings
+Exec=sudo /usr/local/bin/dv-settings-gui
+Icon=preferences-system
+Terminal=false
+Categories=System;
+DE
+cp "$APPS/dv-settings.desktop" "$CFG/Desktop/"
+cp "$APPS/dv-settings.desktop" "$SKEL/Desktop/" 2>/dev/null || true
+chmod 755 "$CFG/Desktop/dv-settings.desktop"
+
+# 5. Force LF, no BOM, chmod 755 on all .desktop files
+for d in "$CFG/Desktop" "$SKEL/Desktop"; do
+  for f in "$d"/*.desktop; do
+    [ -f "$f" ] || continue
+    sed -i '1s/^\xEF\xBB\xBF//' "$f"
+    sed -i 's/\r$//' "$f"
+    chmod 755 "$f"
+  done
+done
+
+# 6. Ensure quick_exec=1 in BOTH libfm locations
+mkdir -p "$CFG/.config/libfm" "$SKEL/.config/libfm"
+cat > "$CFG/.config/libfm/libfm.conf" << 'LFM'
+[config]
+quick_exec=1
+LFM
+cp "$CFG/.config/libfm/libfm.conf" "$SKEL/.config/libfm/libfm.conf"
+
+# 7. Final chmod for dv-* in chroot
+CUST="$BUILD_DIR/airootfs/root/customize_airootfs.sh"
+if [ -f "$CUST" ]; then
+  cat >> "$CUST" << 'CHM'
+chmod 755 /usr/local/bin/dv-* 2>/dev/null || true
+mkdir -p /etc/xdg/libfm && echo -e '[config]\nquick_exec=1' > /etc/xdg/libfm/libfm.conf
+CHM
+fi
+# === END v0.6.1 SETTINGS TOPBAR ===
+
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$BUILD_DIR"
