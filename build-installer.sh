@@ -248,6 +248,13 @@ net.ipv4.tcp_syncookies=1
 kernel.core_pattern=|/bin/false
 fs.suid_dumpable=0
 SYSCTL
+cat > "$OVERLAY/etc/modprobe.d/dv-blacklist.conf" <<'MOD'
+# Disable rarely used legacy network protocols by default.
+# Load explicitly only when a controlled lab requires them.
+install dccp /bin/true
+install rds /bin/true
+install tipc /bin/true
+MOD
 cat > "$OVERLAY/etc/profile.d/dv-umask.sh" <<'UMASK'
 umask 027
 UMASK
