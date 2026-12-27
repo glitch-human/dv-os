@@ -13,7 +13,7 @@ trap 'rc=$?; echo "DV installer build failed at line $LINENO (exit $rc)" >&2; ex
 [[ $EUID -eq 0 ]] || { echo "Run inside the privileged Arch build container." >&2; exit 1; }
 rm -rf "$WORK"
 mkdir -p "$PROFILE" "$CACHE" "$REPO" "$OUT"
-pacman -Sy --noconfirm archiso python
+pacman -Sy --noconfirm archiso python curl
 cp -a /usr/share/archiso/configs/releng/. "$PROFILE/"
 sed -i 's/iso_name="archlinux"/iso_name="dv-os-installer"/' "$PROFILE/profiledef.sh"
 
