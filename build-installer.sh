@@ -34,6 +34,8 @@ sed -i '/^linux$/d' "$PROFILE/packages.x86_64"
 for f in "$PROFILE"/efiboot/loader/entries/*.conf "$PROFILE"/syslinux/*.cfg; do
   [[ -f "$f" ]] || continue
   sed -i 's/vmlinuz-linux/vmlinuz-linux-hardened/g; s/initramfs-linux/initramfs-linux-hardened/g' "$f"
+  # RC730 is an Optimus-era laptop; use Intel HD graphics during installer startup.
+  sed -i -E '/^(APPEND|options)[[:space:]]/ s/$/ modprobe.blacklist=nouveau i915.modeset=1/' "$f"
 done
 cat >> "$PROFILE/packages.x86_64" <<'PKGS'
 linux-hardened
@@ -50,7 +52,6 @@ xorg-xauth
 openbox
 xterm
 chromium
-xf86-video-nouveau
 ttf-jetbrains-mono
 ttf-dejavu
 mesa
@@ -71,7 +72,7 @@ TARGET_PACKAGES=(
   base linux-hardened linux-firmware intel-ucode grub efibootmgr networkmanager wpa_supplicant sudo
   python git openssh
   xorg-server xorg-xinit xorg-xauth openbox tint2 rofi kitty chromium thunar pcmanfm
-  dbus mesa xf86-video-nouveau
+  dbus mesa
   ttf-jetbrains-mono-nerd ttf-dejavu
   ufw firejail dnscrypt-proxy apparmor
   nmap whois bind mtr tcpdump wireshark-cli perl-image-exiftool
@@ -254,6 +255,11 @@ HOME_URL="https://github.com/glitch-human/dv-os"
 SUPPORT_URL="https://github.com/glitch-human/dv-os/issues"
 OSREL
 mkdir -p "$OVERLAY/etc/sysctl.d" "$OVERLAY/etc/modprobe.d" "$OVERLAY/etc/profile.d" "$OVERLAY/etc/ufw" "$OVERLAY/etc/default"
+cat > "$OVERLAY/etc/modprobe.d/dv-optimus-compat.conf" <<'MOD'
+# Compatibility default for older Optimus laptops such as the Samsung RC730.
+# Use the Intel iGPU for the internal display; nouveau can be enabled manually.
+blacklist nouveau
+MOD
 cat > "$OVERLAY/etc/sysctl.d/99-dv-hardening.conf" <<'SYSCTL'
 kernel.kptr_restrict=2
 kernel.dmesg_restrict=1
@@ -326,7 +332,7 @@ for i in $(seq 1 50); do
   curl -fsS http://127.0.0.1:8789/ >/dev/null && break
   sleep 0.2
 done
-exec chromium --no-sandbox --kiosk --disable-session-crashed-bubble http://127.0.0.1:8789/
+exec chromium --no-sandbox --disable-gpu --kiosk --disable-session-crashed-bubble http://127.0.0.1:8789/
 AUTO
 chmod 755 "$ROOT/root/.config/openbox/autostart" "$ROOT/root/.xinitrc"
 cat > "$ROOT/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'GETTY'
