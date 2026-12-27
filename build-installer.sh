@@ -17,6 +17,18 @@ pacman -Syu --noconfirm archiso python curl
 cp -a /usr/share/archiso/configs/releng/. "$PROFILE/"
 sed -i 's/iso_name="archlinux"/iso_name="dv-os-installer"/' "$PROFILE/profiledef.sh"
 
+# Require legacy BIOS (Samsung RC730) and UEFI USB boot paths.
+if ! grep -Eq "bios\\.syslinux" "$PROFILE/profiledef.sh"; then
+  echo "ArchISO profile has no legacy BIOS Syslinux boot mode." >&2
+  exit 1
+fi
+if ! grep -Eq "uefi.*systemd-boot" "$PROFILE/profiledef.sh"; then
+  echo "ArchISO profile has no UEFI systemd-boot mode." >&2
+  exit 1
+fi
+grep -qxF syslinux "$PROFILE/packages.x86_64" || echo syslinux >> "$PROFILE/packages.x86_64"
+
+
 # Installer runtime: minimal X/Openbox kiosk, storage tools, network and pacstrap.
 sed -i '/^linux$/d' "$PROFILE/packages.x86_64"
 for f in "$PROFILE"/efiboot/loader/entries/*.conf "$PROFILE"/syslinux/*.cfg; do
@@ -26,6 +38,7 @@ done
 cat >> "$PROFILE/packages.x86_64" <<'PKGS'
 linux-hardened
 linux-firmware
+intel-ucode
 networkmanager
 wpa_supplicant
 python
@@ -37,6 +50,7 @@ xorg-xauth
 openbox
 xterm
 chromium
+xf86-video-nouveau
 ttf-jetbrains-mono
 ttf-dejavu
 mesa
@@ -52,6 +66,7 @@ mkinitcpio
 PKGS
 
 # Complete offline dependency closure for the installed DV OS.
+# This must cover every package named by dv-install-engine.py.
 TARGET_PACKAGES=(
   base linux-hardened linux-firmware grub efibootmgr networkmanager wpa_supplicant sudo
   python git openssh
@@ -89,6 +104,10 @@ LocalFileSigLevel = Optional TrustAll
 [dv-os]
 Server = file:///opt/dv-os/repo
 PACCONF
+
+# Fail the build on malformed installer Python; mkarchiso does not validate it.
+python3 -m py_compile "$SCRIPT_DIR/bin/dv-install-engine.py" "$SCRIPT_DIR/bin/dv-installer-server.py"
+[[ -s "$SCRIPT_DIR/modules/dv-install/gui/index.html" ]]
 
 # Installer engine/API and browser UI.
 install -Dm755 "$SCRIPT_DIR/bin/dv-install-engine.py" "$ROOT/usr/local/bin/dv-install-engine.py"
@@ -329,3 +348,23 @@ SERVICE
 ln -sf /etc/systemd/system/dv-installer.service "$ROOT/etc/systemd/system/multi-user.target.wants/dv-installer.service"
 ln -sf /usr/lib/systemd/system/NetworkManager.service "$ROOT/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 mkarchiso -v -w "$WORK/archiso-work" -o "$OUT" "$PROFILE"
+
+# Verify both El Torito boot modes and the isohybrid USB layout.
+shopt -s nullglob
+ISOS=( "$OUT"/*.iso )
+[[ "\${#ISOS[@]}" -eq 1 ]] || { echo "Expected exactly one ISO in $OUT" >&2; exit 1; }
+ISO="\${ISOS[0]}"
+xorriso -indev "$ISO" -report_el_torito plain > "$WORK/el-torito-report.txt"
+cat "$WORK/el-torito-report.txt"
+grep -Eqi 'Platform Id.*0x00|BIOS' "$WORK/el-torito-report.txt" || {
+  echo "ISO is missing its legacy BIOS boot entry." >&2; exit 1;
+}
+grep -Eqi 'Platform Id.*0xef|UEFI' "$WORK/el-torito-report.txt" || {
+  echo "ISO is missing its UEFI boot entry." >&2; exit 1;
+}
+xorriso -indev "$ISO" -report_system_area plain > "$WORK/system-area-report.txt"
+cat "$WORK/system-area-report.txt"
+grep -Eqi 'isohybrid|MBR' "$WORK/system-area-report.txt" || {
+  echo "ISO is missing its hybrid MBR USB boot layout." >&2; exit 1;
+}
+echo "Verified: x86_64 installer ISO has legacy BIOS + UEFI USB boot structures."
