@@ -1,4 +1,4 @@
-name: Build DV OS ISO
+name: Build DV OS Installer ISO
 
 on:
   workflow_dispatch:
@@ -8,81 +8,68 @@ on:
 permissions:
   contents: write
 
-# A single fixed release tag is shared by all builds. Never let two runs
-# delete/create/upload that release at the same time.
 concurrency:
   group: dv-os-milestone-1-release
   cancel-in-progress: true
 
 jobs:
-  build-archiso:
+  build-installer-iso:
     runs-on: ubuntu-latest
     steps:
-      - name: Free up runner disk space (~20 GB)
+      - name: Free runner disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           docker system prune -af || true
           df -h
 
-      - name: Checkout dv-os repo
+      - name: Checkout milestone branch
         uses: actions/checkout@v4
+        with:
+          ref: milestone-1-fixes
 
-      - name: Build DV OS ISO in Arch Container
+      - name: Build installer-only ISO
         run: |
-          docker run --privileged --rm -v "${{ github.workspace }}:/workspace" archlinux:latest /workspace/build.sh
+          rm -rf out
+          mkdir -p out
+          docker run --privileged --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            archlinux:latest /workspace/build-installer.sh
 
-      - name: Fix out/ ownership (Docker creates as root)
+      - name: Split ISO into release-safe .aa/.ab/.ac parts
+        id: assets
         run: |
-          sudo chown -R $USER:$USER out/
-          ls -lh out/
-
-      - name: Inspect ISO size
-        id: iso
-        run: |
-          ISO=$(ls out/*.iso | head -1)
-          SIZE=$(stat -c%s "$ISO")
-          echo "file=$ISO" >> $GITHUB_OUTPUT
-          echo "size_mb=$((SIZE / 1024 / 1024))" >> $GITHUB_OUTPUT
-          echo "ISO: $ISO"
-          echo "Size: $((SIZE / 1024 / 1024)) MB"
-          # GitHub release limit is exactly 2 GiB (2147483647 bytes)
-          if [ "$SIZE" -ge 2147483647 ]; then
-            echo "needs_split=true" >> $GITHUB_OUTPUT
-          else
-            echo "needs_split=false" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          shopt -s nullglob
+          ISOS=(out/*.iso)
+          if [ "${#ISOS[@]}" -ne 1 ]; then
+            echo "Expected exactly one ISO, found ${#ISOS[@]}"
+            ls -lah out
+            exit 1
           fi
+          ISO="${ISOS[0]}"
+          SIZE=$(stat -c%s "$ISO")
+          echo "Built $ISO ($SIZE bytes)"
+          if [ "$SIZE" -ge 1900000000 ]; then
+            split -b 1024M "$ISO" "$ISO."
+            rm "$ISO"
+          fi
+          echo "assets<<EOF" >> "$GITHUB_OUTPUT"
+          find out -maxdepth 1 -type f -printf '%f\n' | sort >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          ls -lah out
 
-      - name: Split ISO if over 1.9 GB
-        if: steps.iso.outputs.needs_split == 'true'
-        run: |
-          cd out
-          ISO=$(ls *.iso | head -1)
-          echo "Splitting $ISO..."
-          split -b 1024M "$ISO" "${ISO}.part-"
-          rm "$ISO"
-          ls -lh
-
-      - name: Publish release assets
+      - name: Publish installer release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           TAG="v0.5-milestone-1"
-          # Replace the previous milestone release only after this run owns the
-          # serialized publish slot. Remove the tag too so it points at this build.
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-
-          FILES=$(ls out/*.iso out/*.part-* 2>/dev/null | tr '\n' ' ')
-          if [ -z "$FILES" ]; then
-            echo "No ISO or parts found in out/"
-            ls -lh out/
+          mapfile -t FILES < <(find out -maxdepth 1 -type f \( -name '*.iso' -o -name '*.iso.??' \) -print | sort)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No ISO assets were produced."
             exit 1
           fi
-
-          echo "Uploading files:"
-          ls -lh $FILES
-
-          gh release create "$TAG" $FILES \
-            --title "DV OS v0.5 — Milestone 1 (Live ISO)" \
-            --notes "First working DV OS ISO. Terminal, browser, files, map, network."
-
-          echo "Release created: https://github.com/glitch-human/dv-os/releases/tag/$TAG"
+          gh release create "$TAG" "${FILES[@]}" \
+            --title "DV OS v0.5 — Installer ISO" \
+            --notes "Installer-only ISO. Boot into the installer wizard, select a target disk, configure the system and install DV OS. Large ISO files are split into .aa/.ab/.ac parts. Join parts in order before flashing."
