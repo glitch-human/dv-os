@@ -57,7 +57,7 @@ def partition_paths(disk, uefi):
 
 def disk_info(disk):
     raw = subprocess.check_output(
-        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,MOUNTPOINTS"],
+        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,MODEL,SERIAL,TRAN,RM,RO,PARTTYPE,MOUNTPOINTS"],
         text=True)
     def walk(nodes):
         for n in nodes:
@@ -90,6 +90,8 @@ def validate_manual_partition(disk_node, partition, role):
     match = next((p for p in children if p.get("path") == partition and p.get("type") == "part"), None)
     if not match:
         raise ValueError(f"{role} must be a partition directly on the selected target disk")
+    if role == "EFI" and (match.get("parttype") or "").lower() != "c12a7328-f81f-11d2-ba4b-00a0c93ec93b":
+        raise ValueError("Set the EFI partition type to 'EFI System' in cfdisk")
     if any(x.strip() for x in (match.get("mountpoints") or []) if x):
         raise ValueError(f"{role} partition is mounted")
     if int(match.get("size") or 0) < (512 * 1024**2 if role == "EFI" else 8 * 1024**3):
