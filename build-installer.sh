@@ -68,10 +68,10 @@ PKGS
 # Complete offline dependency closure for the installed DV OS.
 # This must cover every package named by dv-install-engine.py.
 TARGET_PACKAGES=(
-  base linux-hardened linux-firmware grub efibootmgr networkmanager wpa_supplicant sudo
+  base linux-hardened linux-firmware intel-ucode grub efibootmgr networkmanager wpa_supplicant sudo
   python git openssh
   xorg-server xorg-xinit xorg-xauth openbox tint2 rofi kitty chromium thunar pcmanfm
-  dbus mesa
+  dbus mesa xf86-video-nouveau
   ttf-jetbrains-mono-nerd ttf-dejavu
   ufw firejail dnscrypt-proxy apparmor
   nmap whois bind mtr tcpdump wireshark-cli perl-image-exiftool
@@ -352,8 +352,8 @@ mkarchiso -v -w "$WORK/archiso-work" -o "$OUT" "$PROFILE"
 # Verify both El Torito boot modes and the isohybrid USB layout.
 shopt -s nullglob
 ISOS=( "$OUT"/*.iso )
-[[ "\${#ISOS[@]}" -eq 1 ]] || { echo "Expected exactly one ISO in $OUT" >&2; exit 1; }
-ISO="\${ISOS[0]}"
+[[ "${#ISOS[@]}" -eq 1 ]] || { echo "Expected exactly one ISO in $OUT" >&2; exit 1; }
+ISO="${ISOS[0]}"
 xorriso -indev "$ISO" -report_el_torito plain > "$WORK/el-torito-report.txt"
 cat "$WORK/el-torito-report.txt"
 grep -Eqi 'Platform Id.*0x00|BIOS' "$WORK/el-torito-report.txt" || {
