@@ -64,7 +64,16 @@ TARGET_PACKAGES=(
   dosfstools e2fsprogs cryptsetup gptfdisk parted arch-install-scripts
   curl
 )
-pacman -Sw --noconfirm --cachedir "$CACHE" "${TARGET_PACKAGES[@]}"
+# Resolve the target package closure against an empty pacman database.
+# This prevents packages already installed in the build container from being
+# omitted from the offline repository needed by pacstrap.
+PACMAN_DB="$WORK/pacman-db"
+PACMAN_ROOT="$WORK/pacman-root"
+mkdir -p "$PACMAN_DB" "$PACMAN_ROOT"
+pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" --root "$PACMAN_ROOT" \
+  --cachedir "$CACHE" -Sy --noconfirm
+pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" --root "$PACMAN_ROOT" \
+  --cachedir "$CACHE" -Sw --noconfirm "${TARGET_PACKAGES[@]}"
 shopt -s nullglob
 PKGS=( "$CACHE"/*.pkg.tar.zst "$CACHE"/*.pkg.tar.xz )
 (("${#PKGS[@]}" > 0))
