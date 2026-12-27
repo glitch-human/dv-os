@@ -995,4 +995,22 @@ cp "$SCRIPT_DIR/configs/openbox/rc.xml" "$CFG/.config/openbox/rc.xml"
 cp "$SCRIPT_DIR/configs/openbox/rc.xml" "$SKEL/.config/openbox/rc.xml"
 # === END FORCE TINT2 PACKAGE ===
 
+# === DV GRAPHICAL INSTALLER DEPENDENCIES ===
+# These are explicit: the installer must not depend on accidental packages in releng.
+for pkg in gtk3 python-gobject python parted dosfstools cryptsetup rsync arch-install-scripts grub efibootmgr mkinitcpio linux-hardened linux-firmware e2fsprogs util-linux sudo; do
+  grep -qx "$pkg" "$BUILD_DIR/packages.x86_64" || echo "$pkg" >> "$BUILD_DIR/packages.x86_64"
+done
+
+# Stage the GTK wizard and its engine in the live installer environment.
+mkdir -p "$BUILD_DIR/airootfs/opt/dv-install/gui" "$BUILD_DIR/airootfs/usr/local/bin"
+install -m 755 "$SCRIPT_DIR/modules/dv-install/gui/installer.py" "$BUILD_DIR/airootfs/opt/dv-install/gui/installer.py"
+install -m 755 "$SCRIPT_DIR/bin/dv-install-gui" "$BUILD_DIR/airootfs/usr/local/bin/dv-install-gui"
+install -m 755 "$SCRIPT_DIR/bin/dv-install-engine.py" "$BUILD_DIR/airootfs/usr/local/bin/dv-install-engine.py"
+
+# Verify required installer sources exist before creating an ISO.
+test -s "$BUILD_DIR/airootfs/opt/dv-install/gui/installer.py"
+test -x "$BUILD_DIR/airootfs/usr/local/bin/dv-install-gui"
+test -x "$BUILD_DIR/airootfs/usr/local/bin/dv-install-engine.py"
+# === END DV GRAPHICAL INSTALLER DEPENDENCIES ===
+
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$BUILD_DIR"
