@@ -120,6 +120,21 @@ install -Dm755 "$SCRIPT_DIR/bin/dv-sysinfo" "$OVERLAY/usr/local/bin/dv-sysinfo"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-server.py" "$OVERLAY/usr/local/bin/dv-settings-server.py"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-gui" "$OVERLAY/usr/local/bin/dv-settings-gui"
 install -Dm755 "$SCRIPT_DIR/bin/dv-blackarch-setup" "$OVERLAY/usr/local/bin/dv-blackarch-setup"
+for tool in dv-guard dv-check dv-osint dv-panic; do
+  install -Dm755 "$SCRIPT_DIR/bin/$tool" "$OVERLAY/usr/local/bin/$tool"
+done
+for spec in "dv-guard:DV Guard:kitty -e dv-guard:dialog-password" "dv-osint:DV OSINT:kitty -e dv-osint:applications-internet" "dv-check:OPSEC Check:kitty -e dv-check:utilities-terminal" "dv-panic:DV Panic:kitty -e dv-panic:system-shutdown"; do
+  IFS=: read -r id name command icon <<< "$spec"
+  cat > "$OVERLAY/usr/share/applications/$id.desktop" <<DESK
+[Desktop Entry]
+Type=Application
+Name=$name
+Exec=$command
+Icon=$icon
+Terminal=false
+Categories=System;Security;
+DESK
+done
 cat > "$OVERLAY/usr/share/applications/dv-blackarch-setup.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
@@ -214,7 +229,7 @@ mkdir -p "$OVERLAY/etc/sysctl.d" "$OVERLAY/etc/modprobe.d" "$OVERLAY/etc/profile
 cat > "$OVERLAY/etc/sysctl.d/99-dv-hardening.conf" <<'SYSCTL'
 kernel.kptr_restrict=2
 kernel.dmesg_restrict=1
-kernel.yama.ptrace_scope=1
+kernel.yama.ptrace_scope=2
 kernel.unprivileged_bpf_disabled=1
 vm.mmap_min_addr=65536
 fs.protected_hardlinks=1
