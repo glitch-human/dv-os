@@ -40,6 +40,8 @@ def partition_list(disk):
     selected = {d["path"]: d for d in disks()}.get(disk)
     if not selected or selected["excluded"]:
         raise ValueError("Selected target disk is unavailable or unsafe")
+    subprocess.run(["partprobe",disk],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    subprocess.run(["udevadm","settle"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     raw = subprocess.check_output(
         ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,FSTYPE,PARTTYPE,PARTLABEL,MOUNTPOINTS",disk],
         text=True,timeout=10)
@@ -126,7 +128,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 length=int(self.headers.get("Content-Length","0"))
                 if length<=0 or length>16384: self.send_json({"error":"Invalid request size"},400); return
                 data=json.loads(self.rfile.read(length))
-                allowed={"disk","disk_identity","confirm_text","encryption","luks_pass","root_pass","username","user_pass","locale","keymap","timezone","hostname"}
+                allowed={"disk","disk_identity","confirm_text","partition_mode","efi_partition","root_partition","encryption","luks_pass","root_pass","username","user_pass","locale","keymap","timezone","hostname"}
                 if set(data)-allowed: self.send_json({"error":"Unexpected configuration fields"},400); return
                 selected={d["path"]:d for d in disks()}.get(data.get("disk"))
                 if not selected or selected["excluded"]: self.send_json({"error":"Selected disk is unavailable or unsafe"},400); return
