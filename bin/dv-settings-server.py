@@ -1,9 +1,26 @@
 #!/usr/bin/env python3
 """DV Settings Server — API on 127.0.0.1:8788"""
-import http.server, socketserver, json, subprocess, os, threading, time, pwd
+import http.server, socketserver, json, subprocess, os, threading, time, pwd, secrets, grp
+from urllib.parse import urlsplit, parse_qs
 
 PORT = 8788
 HTML = '/opt/dv-settings/gui/index.html'
+TOKEN_FILE = '/run/dv-settings.token'
+
+def load_token():
+    try:
+        token = open(TOKEN_FILE, encoding='utf-8').read().strip()
+        if token: return token
+    except FileNotFoundError:
+        pass
+    token = secrets.token_urlsafe(32)
+    fd = os.open(TOKEN_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    with os.fdopen(fd, 'w', encoding='utf-8') as f: f.write(token + chr(10))
+    try: os.chown(TOKEN_FILE, 0, grp.getgrnam('wheel').gr_gid)
+    except KeyError: pass
+    return token
+
+TOKEN = load_token()
 state = {'running': False, 'done': False, 'error': None, 'status': '', 'log': ''}
 
 def run(cmd, timeout=30, check=False):
@@ -65,7 +82,7 @@ def accounts_list():
 def accounts_add(name, password):
     if not name or not password: return {'ok': False, 'error': 'name+password required'}
     if not name.replace('_','').replace('-','').isalnum(): return {'ok': False, 'error': 'invalid name'}
-    code, _, err = run(['useradd', '-m', '-G', 'wheel,audio,video,storage,users', '-s', '/bin/bash', name])
+    code, _, err = run(['useradd', '-m', '-G', 'audio,video,storage,users', '-s', '/bin/bash', name])
     if code != 0: return {'ok': False, 'error': err or 'useradd failed'}
     code, _, err = run(['chpasswd'], ) if False else (0, '', '')
     p = subprocess.run(['chpasswd'], input=f'{name}:{password}\n', capture_output=True, text=True)
@@ -194,7 +211,13 @@ def updates_run():
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
-        if self.path in ['/', '/settings', '/settings/']: self.serve_html()
+        if self.path in ['/', '/settings', '/settings/']:
+            query = parse_qs(urlsplit(self.path).query)
+            if query.get('token', [''])[0] != TOKEN:
+                self.send_response(403); self.end_headers(); return
+            self.serve_html()
+        elif self.path.startswith('/api/') and self.headers.get('X-DV-Settings-Token') != TOKEN:
+            self.j({'ok': False, 'error': 'Unauthorized'}, 403); return
         elif self.path == '/api/network/status': self.j( network_status() )
         elif self.path == '/api/network/wifi/scan': self.j( wifi_scan() )
         elif self.path == '/api/accounts/list': self.j( accounts_list() )
@@ -204,6 +227,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path == '/api/updates/status': self.j( state )
         else: self.send_response(404); self.end_headers()
     def do_POST(self):
+        if self.headers.get('X-DV-Settings-Token') != TOKEN:
+            self.j({'ok': False, 'error': 'Unauthorized'}, 403); return
         try:
             n = int(self.headers.get('Content-Length', 0))
             d = json.loads(self.rfile.read(n) or b'{}')
@@ -218,7 +243,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.j({'ok': False, 'error': str(e)}, 500)
     def serve_html(self):
         try:
-            c = open(HTML, 'rb').read()
+            c = open(HTML, 'r', encoding='utf-8').read().replace('__DV_SETTINGS_TOKEN__', TOKEN).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(c)))
