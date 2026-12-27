@@ -1,4 +1,17 @@
 #!/bin/sh
-cpu=$(awk '/^cpu /{u=$2+$4; t=$2+$3+$4+$5+$6+$7+$8; if(t>0) print int(u*100/t)}' /proc/stat)
-ram=$(awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{if(t>0) printf "%d", (t-a)*100/t}' /proc/meminfo)
+# tint2 execp status: CPU utilization from the previous sample and RAM use.
+umask 077
+state="/tmp/dv-cpu-stat-$(id -u)"
+set -- $(awk '/^cpu /{print $2,$3,$4,$5,$6,$7,$8,$9}' /proc/stat)
+user=$1; nice=$2; system=$3; idle=$4; iowait=$5; irq=$6; softirq=$7; steal=$8
+total=$((user+nice+system+idle+iowait+irq+softirq+steal))
+busy=$((total-idle-iowait))
+cpu=0
+if [ -r "$state" ]; then
+  read old_total old_busy < "$state"
+  dt=$((total-old_total)); db=$((busy-old_busy))
+  if [ "$dt" -gt 0 ] && [ "$db" -ge 0 ]; then cpu=$((db*100/dt)); fi
+fi
+printf '%s %s\n' "$total" "$busy" > "$state"
+ram=$(awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{if(t>0) printf "%d", (t-a)*100/t; else print 0}' /proc/meminfo)
 printf "CPU %s%%  RAM %s%%" "$cpu" "$ram"
