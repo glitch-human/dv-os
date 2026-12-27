@@ -25,13 +25,28 @@ def emit(step, name, percent, message):
 
 def run(args, step, name, percent, input_text=None, timeout=None):
     emit(step, name, percent, " ".join(args))
-    p = subprocess.run(args, input=input_text, text=True, stdout=subprocess.PIPE,
-                       stderr=subprocess.STDOUT, timeout=timeout)
-    for line in p.stdout.splitlines():
+    stdin = subprocess.PIPE if input_text is not None else subprocess.DEVNULL
+    p = subprocess.Popen(args, stdin=stdin, text=True, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, bufsize=1)
+    if input_text is not None:
+        p.stdin.write(input_text)
+        p.stdin.close()
+    output = []
+    installed = 0
+    for raw in p.stdout:
+        line = raw.rstrip()
+        output.append(line)
         print(json.dumps({"type":"log","message":line}), flush=True)
-    if p.returncode:
-        raise RuntimeError(f"Command failed ({p.returncode}): {args[0]}")
-    return p.stdout
+        if step == 6 and line.startswith("installing "):
+            installed += 1
+            # The installer displays the current package and a monotonic
+            # package-count estimate while pacstrap streams its output.
+            dynamic = min(95, int(installed * 95 / max(len(PACKAGES), installed + 8)))
+            emit(step, name, dynamic, line)
+    code = p.wait(timeout=timeout)
+    if code:
+        raise RuntimeError(f"Command failed ({code}): {' '.join(args)}")
+    return "\\n".join(output)
 
 def partition_paths(disk, uefi):
     base = os.path.basename(disk)
