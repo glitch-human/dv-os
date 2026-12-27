@@ -13,7 +13,7 @@ trap 'rc=$?; echo "DV installer build failed at line $LINENO (exit $rc)" >&2; ex
 [[ $EUID -eq 0 ]] || { echo "Run inside the privileged Arch build container." >&2; exit 1; }
 rm -rf "$WORK"
 mkdir -p "$PROFILE" "$CACHE" "$REPO" "$OUT"
-pacman -Sy --noconfirm archiso python repo-add
+pacman -Sy --noconfirm archiso python
 cp -a /usr/share/archiso/configs/releng/. "$PROFILE/"
 sed -i 's/iso_name="archlinux"/iso_name="dv-os-installer"/' "$PROFILE/profiledef.sh"
 
@@ -103,6 +103,17 @@ install -Dm755 "$SCRIPT_DIR/bin/dv-menu" "$OVERLAY/usr/local/bin/dv-menu"
 install -Dm755 "$SCRIPT_DIR/bin/dv-sysinfo" "$OVERLAY/usr/local/bin/dv-sysinfo"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-server.py" "$OVERLAY/usr/local/bin/dv-settings-server.py"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-gui" "$OVERLAY/usr/local/bin/dv-settings-gui"
+install -Dm755 "$SCRIPT_DIR/bin/dv-blackarch-setup" "$OVERLAY/usr/local/bin/dv-blackarch-setup"
+cat > "$OVERLAY/usr/share/applications/dv-blackarch-setup.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Enable BlackArch Repository
+Comment=Configure the official BlackArch package repository (requires internet)
+Exec=kitty -e sudo /usr/local/bin/dv-blackarch-setup
+Icon=system-software-install
+Terminal=false
+Categories=System;Security;
+DESK
 mkdir -p "$OVERLAY/etc/systemd/system/multi-user.target.wants"
 cat > "$OVERLAY/etc/systemd/system/dv-settings.service" <<'SERVICE'
 [Unit]
