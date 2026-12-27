@@ -7,8 +7,11 @@ configuration {
     font: "JetBrains Mono 11";
 }
 window {
-    width: 680px;
-    height: 500px;
+    width: 560px;
+    height: 480px;
+    location: 1;
+    x-offset: 8px;
+    y-offset: 40px;
     border: 2px;
     border-color: #f0b429;
     background-color: #0a0e0a;

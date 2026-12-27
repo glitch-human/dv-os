@@ -980,4 +980,19 @@ CHM
 fi
 # === END v0.6.1 SETTINGS TOPBAR ===
 
+
+# === FORCE TINT2 PACKAGE (v0.6.2 fix) ===
+# v0.5.5 removed tint2, v0.6.1 didn't re-add the package — top bar was missing
+grep -qx tint2 "$BUILD_DIR/packages.x86_64" || echo "tint2" >> "$BUILD_DIR/packages.x86_64"
+echo "tint2 package ensured"
+
+# Re-copy rofi config with top-left position
+cp "$SCRIPT_DIR/configs/rofi/dv.rasi" "$CFG/.config/rofi/dv.rasi"
+cp "$SCRIPT_DIR/configs/rofi/dv.rasi" "$SKEL/.config/rofi/dv.rasi"
+
+# Re-copy Openbox rc.xml with button contexts
+cp "$SCRIPT_DIR/configs/openbox/rc.xml" "$CFG/.config/openbox/rc.xml"
+cp "$SCRIPT_DIR/configs/openbox/rc.xml" "$SKEL/.config/openbox/rc.xml"
+# === END FORCE TINT2 PACKAGE ===
+
 mkarchiso -v -w "$WORK_DIR" -o "$OUT_DIR" "$BUILD_DIR"
