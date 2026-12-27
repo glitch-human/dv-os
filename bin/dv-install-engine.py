@@ -245,7 +245,14 @@ def install(cfg):
     print(json.dumps({"type":"done","done":True}),flush=True)
 
 if __name__=="__main__":
-    try: install(json.load(sys.stdin))
+    try:
+        install(json.load(sys.stdin))
     except Exception as exc:
+        # Best-effort cleanup makes a failed attempt recoverable without
+        # leaving the target mounted or the temporary LUKS mapper open.
+        subprocess.run(["umount","-R",MOUNT],stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        subprocess.run(["cryptsetup","close","cryptroot"],stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
         print(json.dumps({"type":"error","error":str(exc)}),flush=True)
         sys.exit(1)
