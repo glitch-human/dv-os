@@ -112,7 +112,7 @@ with open(sys.argv[1],encoding="utf-8") as f: data=json.load(f)
 with open(sys.argv[2],"w",encoding="utf-8") as f:
     f.write("window.DV_OFFLINE_COUNTRIES=")
     json.dump(data,f,separators=(",",":"),ensure_ascii=False)
-    f.write(";\\n")
+    f.write(";\n")
 PY
 install -Dm644 "$SCRIPT_DIR/modules/dv-settings/gui/index.html" "$OVERLAY/opt/dv-settings/gui/index.html"
 install -Dm755 "$SCRIPT_DIR/bin/dv-menu" "$OVERLAY/usr/local/bin/dv-menu"
