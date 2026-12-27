@@ -55,7 +55,7 @@ TARGET_PACKAGES=(
   base linux-hardened linux-firmware grub efibootmgr networkmanager sudo
   python git openssh
   xorg-server xorg-xinit xorg-xauth openbox tint2 rofi kitty chromium thunar pcmanfm
-  dbus dbus-x11 mesa
+  dbus mesa
   ttf-jetbrains-mono-nerd ttf-dejavu
   ufw firejail dnscrypt-proxy apparmor
   nmap whois bind mtr tcpdump wireshark-cli perl-image-exiftool
@@ -290,7 +290,7 @@ cat > "$ROOT/root/.bash_profile" <<'BASH'
 if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then exec startx; fi
 BASH
 cat > "$ROOT/root/.xinitrc" <<'XINIT'
-exec dbus-launch --exit-with-session openbox-session
+exec dbus-run-session -- openbox-session
 XINIT
 cat > "$ROOT/root/.config/openbox/autostart" <<'AUTO'
 #!/bin/bash
