@@ -3,10 +3,16 @@ name: Build DV OS ISO
 on:
   workflow_dispatch:
   push:
-    branches: [main, milestone-1-fixes]
+    branches: [milestone-1-fixes]
 
 permissions:
   contents: write
+
+# A single fixed release tag is shared by all builds. Never let two runs
+# delete/create/upload that release at the same time.
+concurrency:
+  group: dv-os-milestone-1-release
+  cancel-in-progress: true
 
 jobs:
   build-archiso:
@@ -61,7 +67,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v0.5-milestone-1"
-          gh release delete "$TAG" --yes 2>/dev/null || true
+          # Replace the previous milestone release only after this run owns the
+          # serialized publish slot. Remove the tag too so it points at this build.
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
 
           FILES=$(ls out/*.iso out/*.part-* 2>/dev/null | tr '\n' ' ')
           if [ -z "$FILES" ]; then
