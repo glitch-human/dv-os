@@ -92,12 +92,28 @@ OVERLAY="$ROOT/opt/dv-os/target-overlay"
 mkdir -p "$OVERLAY/etc/skel/.config/openbox" "$OVERLAY/etc/skel/.config/tint2" \
   "$OVERLAY/etc/skel/.config/rofi" "$OVERLAY/etc/skel/Desktop" \
   "$OVERLAY/usr/local/bin" "$OVERLAY/usr/share/applications" \
-  "$OVERLAY/opt/dv-sitrep" "$OVERLAY/opt/dv-settings/gui" "$OVERLAY/etc/dv-os"
+  "$OVERLAY/opt/dv-sitrep/vendor/images" "$OVERLAY/opt/dv-settings/gui" "$OVERLAY/etc/dv-os"
 install -Dm644 "$SCRIPT_DIR/configs/openbox/rc.xml" "$OVERLAY/etc/skel/.config/openbox/rc.xml"
 install -Dm755 "$SCRIPT_DIR/configs/openbox/autostart" "$OVERLAY/etc/skel/.config/openbox/autostart"
 install -Dm644 "$SCRIPT_DIR/configs/tint2/tint2rc" "$OVERLAY/etc/skel/.config/tint2/tint2rc"
 install -Dm644 "$SCRIPT_DIR/configs/rofi/dv.rasi" "$OVERLAY/etc/skel/.config/rofi/dv.rasi"
 install -Dm644 "$SCRIPT_DIR/modules/dv-sitrep/index.html" "$OVERLAY/opt/dv-sitrep/index.html"
+# Bundle Leaflet and a world-country vector dataset so the map still renders
+# and can be marked/exported with no network connection.
+curl -fsSLo "$OVERLAY/opt/dv-sitrep/vendor/leaflet.js" https://unpkg.com/leaflet@1.9.4/dist/leaflet.js
+curl -fsSLo "$OVERLAY/opt/dv-sitrep/vendor/leaflet.css" https://unpkg.com/leaflet@1.9.4/dist/leaflet.css
+for asset in marker-icon.png marker-icon-2x.png marker-shadow.png; do
+  curl -fsSLo "$OVERLAY/opt/dv-sitrep/vendor/images/$asset" "https://unpkg.com/leaflet@1.9.4/dist/images/$asset"
+done
+curl -fsSLo "$WORK/ne_110m_admin_0_countries.geojson" https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson
+python3 - "$WORK/ne_110m_admin_0_countries.geojson" "$OVERLAY/opt/dv-sitrep/vendor/offline-countries.js" <<'PY'
+import json,sys
+with open(sys.argv[1],encoding="utf-8") as f: data=json.load(f)
+with open(sys.argv[2],"w",encoding="utf-8") as f:
+    f.write("window.DV_OFFLINE_COUNTRIES=")
+    json.dump(data,f,separators=(",",":"),ensure_ascii=False)
+    f.write(";\\n")
+PY
 install -Dm644 "$SCRIPT_DIR/modules/dv-settings/gui/index.html" "$OVERLAY/opt/dv-settings/gui/index.html"
 install -Dm755 "$SCRIPT_DIR/bin/dv-menu" "$OVERLAY/usr/local/bin/dv-menu"
 install -Dm755 "$SCRIPT_DIR/bin/dv-sysinfo" "$OVERLAY/usr/local/bin/dv-sysinfo"
