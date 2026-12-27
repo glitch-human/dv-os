@@ -1,4 +1,6 @@
 #!/bin/bash
-# The privileged API runs as a system service; the graphical client stays
-# under the logged-in user so Chromium retains the user's display session.
-exec chromium --app=http://127.0.0.1:8788/
+set -euo pipefail
+# sudo runs in the kitty terminal so only an administrator in wheel can read
+# the per-boot API token. Chromium itself remains the normal logged-in user.
+TOKEN=$(sudo cat /run/dv-settings.token)
+exec chromium --app="http://127.0.0.1:8788/?token=$TOKEN"
