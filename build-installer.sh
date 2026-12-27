@@ -200,6 +200,45 @@ Categories=System;
 NoDisplay=true
 DESK
 cp "$SCRIPT_DIR/os-meta.conf" "$OVERLAY/etc/dv-os/os-meta.conf"
+mkdir -p "$OVERLAY/etc/sysctl.d" "$OVERLAY/etc/modprobe.d" "$OVERLAY/etc/profile.d" "$OVERLAY/etc/ufw" "$OVERLAY/etc/default"
+cat > "$OVERLAY/etc/sysctl.d/99-dv-hardening.conf" <<'SYSCTL'
+kernel.kptr_restrict=2
+kernel.dmesg_restrict=1
+kernel.yama.ptrace_scope=1
+kernel.unprivileged_bpf_disabled=1
+vm.mmap_min_addr=65536
+fs.protected_hardlinks=1
+fs.protected_symlinks=1
+fs.protected_fifos=2
+fs.protected_regular=2
+kernel.randomize_va_space=2
+net.ipv4.conf.all.rp_filter=1
+net.ipv4.conf.default.rp_filter=1
+net.ipv4.conf.all.accept_redirects=0
+net.ipv4.conf.default.accept_redirects=0
+net.ipv4.conf.all.secure_redirects=0
+net.ipv4.conf.all.accept_source_route=0
+net.ipv4.conf.all.log_martians=1
+net.ipv4.tcp_syncookies=1
+kernel.core_pattern=|/bin/false
+fs.suid_dumpable=0
+SYSCTL
+cat > "$OVERLAY/etc/profile.d/dv-umask.sh" <<'UMASK'
+umask 027
+UMASK
+cat > "$OVERLAY/etc/ufw/ufw.conf" <<'UFW'
+ENABLED=yes
+LOGLEVEL=low
+UFW
+cat > "$OVERLAY/etc/default/ufw" <<'UFW'
+IPV6=yes
+DEFAULT_INPUT_POLICY="DROP"
+DEFAULT_OUTPUT_POLICY="ACCEPT"
+DEFAULT_FORWARD_POLICY="DROP"
+DEFAULT_APPLICATION_POLICY="SKIP"
+MANAGE_BUILTINS=no
+UFW
+
 # Make the user account start the installed desktop on tty1.
 mkdir -p "$OVERLAY/etc/skel/.config/openbox"
 cat > "$OVERLAY/etc/skel/.bash_profile" <<'BASH'
