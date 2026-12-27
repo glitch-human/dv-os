@@ -9,7 +9,7 @@ PACKAGES = [
     "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr",
     "networkmanager", "sudo", "openssh", "git", "python", "curl", "intel-ucode",
     "xorg-server", "xorg-xinit", "xorg-xauth", "openbox", "tint2", "rofi",
-    "kitty", "chromium", "thunar", "pcmanfm", "dbus", "mesa", "xf86-video-nouveau",
+    "kitty", "chromium", "thunar", "pcmanfm", "dbus", "mesa",
     "ttf-jetbrains-mono-nerd", "ttf-dejavu",
     "ufw", "firejail", "dnscrypt-proxy", "apparmor",
     "nmap", "whois", "bind", "mtr", "tcpdump", "wireshark-cli",
@@ -257,7 +257,8 @@ def install(cfg):
             current = re.sub(r'\broot=/dev/mapper/cryptroot\b', '', current).strip()
             current = (current + f" cryptdevice=UUID={crypt_uuid}:cryptroot root=/dev/mapper/cryptroot").strip()
         for option in ("apparmor=1", "security=apparmor",
-                       "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"):
+                       "lsm=landlock,lockdown,yama,integrity,apparmor,bpf",
+                       "modprobe.blacklist=nouveau", "i915.modeset=1"):
             if option not in current:
                 current = (current + " " + option).strip()
         line = 'GRUB_CMDLINE_LINUX="' + current + '"'
