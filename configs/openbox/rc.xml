@@ -17,7 +17,7 @@
     <center>yes</center>
   </placement>
   <theme>
-    <name>DV-Dark</name>
+    <name>Default</name>
     <titleLayout>NLIMC</titleLayout>
     <keepBorder>yes</keepBorder>
     <animateIconify>no</animateIconify>
