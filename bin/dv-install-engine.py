@@ -7,16 +7,16 @@ OFFLINE_REPO = "/opt/dv-os/repo"
 PACMAN_CONF = "/etc/dv-os/installer-pacman.conf"
 PACKAGES = [
     "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr",
-    "networkmanager", "sudo", "openssh", "git", "python", "curl",
+    "networkmanager", "sudo", "openssh", "git", "python", "curl", "intel-ucode",
     "xorg-server", "xorg-xinit", "xorg-xauth", "openbox", "tint2", "rofi",
-    "kitty", "chromium", "thunar", "pcmanfm", "dbus", "dbus-x11", "mesa",
+    "kitty", "chromium", "thunar", "pcmanfm", "dbus", "mesa", "xf86-video-nouveau",
     "ttf-jetbrains-mono-nerd", "ttf-dejavu",
     "ufw", "firejail", "dnscrypt-proxy", "apparmor",
     "nmap", "whois", "bind", "mtr", "tcpdump", "wireshark-cli",
     "perl-image-exiftool", "gpsd", "pavucontrol", "pipewire",
     "pipewire-pulse", "pipewire-alsa", "wireplumber",
     "dosfstools", "e2fsprogs", "cryptsetup", "gptfdisk", "parted",
-    "arch-install-scripts", "less", "vim", "man-db", "man-pages"
+    "arch-install-scripts"
 ]
 
 def emit(step, name, percent, message):
@@ -74,7 +74,7 @@ def validate_disk(disk):
     node = disk_info(disk)
     if not node: raise ValueError("Target is not a whole disk")
     if node.get("ro") in (True,1,"1"): raise ValueError("Target disk is read-only")
-    if not (bool(node.get("rm")) or node.get("tran") == "usb"):
+    if not (node.get("rm") in (True, 1, "1") or node.get("tran") == "usb"):
         raise ValueError("This testing build only permits removable USB target disks; internal disks are blocked")
     if int(node.get("size") or 0) < 12*1024**3:
         raise ValueError("Target disk is smaller than 12 GiB")
@@ -115,9 +115,13 @@ def install(cfg):
     node = validate_disk(disk)
     check_install_media(disk)
     identity = cfg.get("disk_identity",{})
-    for key in ("size","model","serial"):
-        if identity.get(key) != (node.get(key) or (0 if key=="size" else "")):
-            raise ValueError("Disk identity changed since selection; refresh and confirm again")
+    actual_identity = {
+        "size": int(node.get("size") or 0),
+        "model": (node.get("model") or "").strip(),
+        "serial": (node.get("serial") or "").strip(),
+    }
+    if identity != actual_identity:
+        raise ValueError("Disk identity changed since selection; refresh and confirm again")
     if cfg.get("confirm_text") != f"ERASE {disk}":
         raise ValueError("Destructive confirmation does not match the selected disk")
     if not os.path.isfile(PACMAN_CONF) or not os.path.isdir(OFFLINE_REPO):
@@ -243,135 +247,58 @@ def install(cfg):
     grub_default = MOUNT + "/etc/default/grub"
     with open(grub_default, "r+", encoding="utf-8") as f:
         content = f.read()
-        match = re.search(r'^GRUB_CMDLINE_LINUX="(.*)"
-    root_pass=cfg.pop("root_pass")
-    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",70,input_text="root:"+root_pass+"\n")
-    root_pass=None
-    run(["arch-chroot",MOUNT,"useradd","-m","-G","wheel,audio,video,storage","-s","/bin/bash",user],
-        7,"Account setup",85)
-    user_pass=cfg.pop("user_pass")
-    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",95,input_text=user+":"+user_pass+"\n")
-    user_pass=None
-    with open(MOUNT+"/etc/sudoers.d/10-dv-wheel","w",encoding="utf-8") as f:
-        f.write("%wheel ALL=(ALL:ALL) ALL\n")
-    os.chmod(MOUNT+"/etc/sudoers.d/10-dv-wheel",0o440)
-
-    run(["arch-chroot",MOUNT,"mkinitcpio","-P"],8,"Initramfs generation",100,timeout=600)
-    if uefi:
-        run(["arch-chroot",MOUNT,"grub-install","--target=x86_64-efi",
-             "--efi-directory=/boot","--bootloader-id=DVOS","--removable"],
-            9,"UEFI bootloader",100,timeout=300)
-    else:
-        run(["arch-chroot",MOUNT,"grub-install","--target=i386-pc","--recheck",disk],
-            9,"BIOS bootloader",100,timeout=300)
-    run(["arch-chroot",MOUNT,"grub-mkconfig","-o","/boot/grub/grub.cfg"],
-        9,"Bootloader configuration",100,timeout=300)
-
-    if not os.path.isfile(MOUNT+"/boot/grub/grub.cfg"):
-        raise RuntimeError("GRUB configuration was not created")
-    if uefi and not os.path.isfile(MOUNT+"/boot/EFI/BOOT/BOOTX64.EFI"):
-        raise RuntimeError("UEFI fallback bootloader was not created")
-    if not os.path.isdir(MOUNT+"/home/"+user):
-        raise RuntimeError("User home directory was not created")
-    emit(10,"Final verification",100,"Filesystem, account and bootloader checks passed")
-    run(["sync"],10,"Final verification",100)
-    run(["umount","-R",MOUNT],10,"Final verification",100)
-    if encrypted: run(["cryptsetup","close","cryptroot"],10,"Final verification",100)
-    print(json.dumps({"type":"done","done":True}),flush=True)
-
-if __name__=="__main__":
-    try:
-        install(json.load(sys.stdin))
-    except Exception as exc:
-        # Best-effort cleanup makes a failed attempt recoverable without
-        # leaving the target mounted or the temporary LUKS mapper open.
-        subprocess.run(["umount","-R",MOUNT],stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL)
-        subprocess.run(["cryptsetup","close","cryptroot"],stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL)
-        print(json.dumps({"type":"error","error":str(exc)}),flush=True)
-        sys.exit(1)
-, content, flags=re.M)
+        match = re.search(r'^GRUB_CMDLINE_LINUX="(.*)"$', content, flags=re.M)
         current = match.group(1) if match else ""
-        for option in ("apparmor=1", "security=apparmor", "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"):
-            if option not in current: current = (current + " " + option).strip()
+        if encrypted:
+            crypt_uuid = subprocess.check_output(
+                ["blkid", "-s", "UUID", "-o", "value", root_part], text=True
+            ).strip()
+            current = re.sub(r'\bcryptdevice=UUID=[^ ]+', '', current).strip()
+            current = re.sub(r'\broot=/dev/mapper/cryptroot\b', '', current).strip()
+            current = (current + f" cryptdevice=UUID={crypt_uuid}:cryptroot root=/dev/mapper/cryptroot").strip()
+        for option in ("apparmor=1", "security=apparmor",
+                       "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"):
+            if option not in current:
+                current = (current + " " + option).strip()
         line = 'GRUB_CMDLINE_LINUX="' + current + '"'
-        if match: content = re.sub(r'^GRUB_CMDLINE_LINUX=".*"
-    root_pass=cfg.pop("root_pass")
-    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",70,input_text="root:"+root_pass+"\n")
-    root_pass=None
-    run(["arch-chroot",MOUNT,"useradd","-m","-G","wheel,audio,video,storage","-s","/bin/bash",user],
-        7,"Account setup",85)
-    user_pass=cfg.pop("user_pass")
-    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",95,input_text=user+":"+user_pass+"\n")
-    user_pass=None
-    with open(MOUNT+"/etc/sudoers.d/10-dv-wheel","w",encoding="utf-8") as f:
-        f.write("%wheel ALL=(ALL:ALL) ALL\n")
-    os.chmod(MOUNT+"/etc/sudoers.d/10-dv-wheel",0o440)
-
-    run(["arch-chroot",MOUNT,"mkinitcpio","-P"],8,"Initramfs generation",100,timeout=600)
-    if uefi:
-        run(["arch-chroot",MOUNT,"grub-install","--target=x86_64-efi",
-             "--efi-directory=/boot","--bootloader-id=DVOS","--removable"],
-            9,"UEFI bootloader",100,timeout=300)
-    else:
-        run(["arch-chroot",MOUNT,"grub-install","--target=i386-pc","--recheck",disk],
-            9,"BIOS bootloader",100,timeout=300)
-    run(["arch-chroot",MOUNT,"grub-mkconfig","-o","/boot/grub/grub.cfg"],
-        9,"Bootloader configuration",100,timeout=300)
-
-    if not os.path.isfile(MOUNT+"/boot/grub/grub.cfg"):
-        raise RuntimeError("GRUB configuration was not created")
-    if uefi and not os.path.isfile(MOUNT+"/boot/EFI/BOOT/BOOTX64.EFI"):
-        raise RuntimeError("UEFI fallback bootloader was not created")
-    if not os.path.isdir(MOUNT+"/home/"+user):
-        raise RuntimeError("User home directory was not created")
-    emit(10,"Final verification",100,"Filesystem, account and bootloader checks passed")
-    run(["sync"],10,"Final verification",100)
-    run(["umount","-R",MOUNT],10,"Final verification",100)
-    if encrypted: run(["cryptsetup","close","cryptroot"],10,"Final verification",100)
-    print(json.dumps({"type":"done","done":True}),flush=True)
-
-if __name__=="__main__":
-    try:
-        install(json.load(sys.stdin))
-    except Exception as exc:
-        # Best-effort cleanup makes a failed attempt recoverable without
-        # leaving the target mounted or the temporary LUKS mapper open.
-        subprocess.run(["umount","-R",MOUNT],stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL)
-        subprocess.run(["cryptsetup","close","cryptroot"],stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL)
-        print(json.dumps({"type":"error","error":str(exc)}),flush=True)
-        sys.exit(1)
-, line, content, flags=re.M)
-        else: content += "\\n" + line + "\\n"
-        f.seek(0); f.write(content); f.truncate()
+        if match:
+            content = re.sub(r'^GRUB_CMDLINE_LINUX=".*"$', line, content, flags=re.M)
+        else:
+            content += "\n" + line + "\n"
+        f.seek(0)
+        f.write(content)
+        f.truncate()
 
     run(["arch-chroot",MOUNT,"systemctl","enable","NetworkManager"],7,"System configuration",40)
     run(["arch-chroot",MOUNT,"systemctl","enable","systemd-timesyncd"],7,"System configuration",50)
     run(["arch-chroot",MOUNT,"systemctl","enable","apparmor.service"],7,"Security services",65)
     run(["arch-chroot",MOUNT,"systemctl","enable","ufw.service"],7,"Security services",75)
-    root_pass=cfg.pop("root_pass")
-    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",70,input_text="root:"+root_pass+"\n")
-    root_pass=None
+
+    root_pass = cfg.pop("root_pass")
+    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",80,
+        input_text="root:" + root_pass + "\n")
+    root_pass = None
     run(["arch-chroot",MOUNT,"useradd","-m","-G","wheel,audio,video,storage","-s","/bin/bash",user],
-        7,"Account setup",85)
-    user_pass=cfg.pop("user_pass")
-    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",95,input_text=user+":"+user_pass+"\n")
-    user_pass=None
+        7,"Account setup",88)
+    user_pass = cfg.pop("user_pass")
+    run(["arch-chroot",MOUNT,"chpasswd"],7,"Account setup",95,
+        input_text=user + ":" + user_pass + "\n")
+    user_pass = None
     with open(MOUNT+"/etc/sudoers.d/10-dv-wheel","w",encoding="utf-8") as f:
         f.write("%wheel ALL=(ALL:ALL) ALL\n")
     os.chmod(MOUNT+"/etc/sudoers.d/10-dv-wheel",0o440)
 
     run(["arch-chroot",MOUNT,"mkinitcpio","-P"],8,"Initramfs generation",100,timeout=600)
+    kernel = MOUNT + "/boot/vmlinuz-linux-hardened"
+    if not os.path.isfile(kernel):
+        raise RuntimeError("The installed linux-hardened kernel image is missing")
     if uefi:
         run(["arch-chroot",MOUNT,"grub-install","--target=x86_64-efi",
              "--efi-directory=/boot","--bootloader-id=DVOS","--removable"],
             9,"UEFI bootloader",100,timeout=300)
     else:
         run(["arch-chroot",MOUNT,"grub-install","--target=i386-pc","--recheck",disk],
-            9,"BIOS bootloader",100,timeout=300)
+            9,"Legacy BIOS bootloader",100,timeout=300)
     run(["arch-chroot",MOUNT,"grub-mkconfig","-o","/boot/grub/grub.cfg"],
         9,"Bootloader configuration",100,timeout=300)
 
@@ -379,20 +306,21 @@ if __name__=="__main__":
         raise RuntimeError("GRUB configuration was not created")
     if uefi and not os.path.isfile(MOUNT+"/boot/EFI/BOOT/BOOTX64.EFI"):
         raise RuntimeError("UEFI fallback bootloader was not created")
+    if not uefi and not os.path.isdir(MOUNT+"/boot/grub/i386-pc"):
+        raise RuntimeError("Legacy BIOS GRUB modules are missing")
     if not os.path.isdir(MOUNT+"/home/"+user):
         raise RuntimeError("User home directory was not created")
     emit(10,"Final verification",100,"Filesystem, account and bootloader checks passed")
     run(["sync"],10,"Final verification",100)
     run(["umount","-R",MOUNT],10,"Final verification",100)
-    if encrypted: run(["cryptsetup","close","cryptroot"],10,"Final verification",100)
+    if encrypted:
+        run(["cryptsetup","close","cryptroot"],10,"Final verification",100)
     print(json.dumps({"type":"done","done":True}),flush=True)
 
 if __name__=="__main__":
     try:
         install(json.load(sys.stdin))
     except Exception as exc:
-        # Best-effort cleanup makes a failed attempt recoverable without
-        # leaving the target mounted or the temporary LUKS mapper open.
         subprocess.run(["umount","-R",MOUNT],stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
         subprocess.run(["cryptsetup","close","cryptroot"],stdout=subprocess.DEVNULL,
