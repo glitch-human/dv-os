@@ -43,7 +43,7 @@ def partition_list(disk):
     subprocess.run(["partprobe",disk],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     subprocess.run(["udevadm","settle"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     raw = subprocess.check_output(
-        ["lsblk","-J","-b","-o","PATH,TYPE,SIZE,FSTYPE,PARTTYPE,PARTLABEL,MOUNTPOINTS",disk],
+        ["lsblk","-J","-b","--tree","-o","NAME,PATH,TYPE,SIZE,FSTYPE,PARTTYPE,PARTLABEL,MOUNTPOINTS",disk],
         text=True,timeout=10)
     tree = json.loads(raw).get("blockdevices",[])
     children = tree[0].get("children",[]) if tree else []
