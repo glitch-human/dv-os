@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the DV OS installer-only ISO. The installed desktop is deployed by
-# dv-install-engine.py from the offline package repository and target overlay.
+# Build the DV OS installer-only ISO. The installed desktop is deployed from
+# the offline repository and target overlay by dv-install-engine.py.
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 WORK="/tmp/dv-installer-build"
@@ -8,30 +8,31 @@ PROFILE="$WORK/profile"
 CACHE="$WORK/pkgcache"
 REPO="$WORK/repo"
 OUT="$SCRIPT_DIR/out"
-TARGET="$WORK/target-rootfs"
 trap 'rc=$?; echo "DV installer build failed at line $LINENO (exit $rc)" >&2; exit "$rc"' ERR
-[[ $EUID -eq 0 ]] || { echo "Run this build inside the privileged Arch container." >&2; exit 1; }
+[[ $EUID -eq 0 ]] || { echo "Run inside the privileged Arch build container." >&2; exit 1; }
 rm -rf "$WORK"
-mkdir -p "$PROFILE" "$CACHE" "$REPO" "$TARGET" "$OUT"
+mkdir -p "$PROFILE" "$CACHE" "$REPO" "$OUT"
 pacman -Sy --noconfirm archiso python repo-add
 cp -a /usr/share/archiso/configs/releng/. "$PROFILE/"
 sed -i 's/iso_name="archlinux"/iso_name="dv-os-installer"/' "$PROFILE/profiledef.sh"
-sed -i 's/iso_label=.*/iso_label="DVOS_INSTALLER"/' "$PROFILE/profiledef.sh"
-sed -i "s/^airootfs_image_tool_options=.*/airootfs_image_tool_options=(' -comp' 'zstd' '-Xcompression-level' '3')/" "$PROFILE/profiledef.sh"
 
-# Packages needed by the installer environment itself.
+# Installer runtime: minimal X/Openbox kiosk, storage tools, network and pacstrap.
 cat >> "$PROFILE/packages.x86_64" <<'PKGS'
 linux-hardened
 linux-firmware
 networkmanager
 python
+curl
+dbus
+dbus-x11
 xorg-server
 xorg-xinit
+xorg-xauth
 openbox
 chromium
 ttf-jetbrains-mono
 ttf-dejavu
-gtk3
+mesa
 parted
 gptfdisk
 dosfstools
@@ -43,26 +44,29 @@ arch-install-scripts
 mkinitcpio
 PKGS
 
-# Complete offline package closure for the installed DV OS.
+# Complete offline dependency closure for the installed DV OS.
 TARGET_PACKAGES=(
   base linux-hardened linux-firmware grub efibootmgr networkmanager sudo
   python git openssh
-  xorg-server xorg-xinit openbox tint2 rofi kitty chromium thunar pcmanfm
+  xorg-server xorg-xinit xorg-xauth openbox tint2 rofi kitty chromium thunar pcmanfm
   dbus dbus-x11 mesa
   ttf-jetbrains-mono-nerd ttf-dejavu
   ufw firejail dnscrypt-proxy apparmor
   nmap whois bind mtr tcpdump wireshark-cli perl-image-exiftool
   gpsd pavucontrol pipewire pipewire-pulse pipewire-alsa wireplumber
   dosfstools e2fsprogs cryptsetup gptfdisk parted arch-install-scripts
+  curl
 )
 pacman -Sw --noconfirm --cachedir "$CACHE" "${TARGET_PACKAGES[@]}"
 shopt -s nullglob
 PKGS=( "$CACHE"/*.pkg.tar.zst "$CACHE"/*.pkg.tar.xz )
 (("${#PKGS[@]}" > 0))
 repo-add "$REPO/dv-os.db.tar.gz" "${PKGS[@]}"
-mkdir -p "$PROFILE/airootfs/opt/dv-os/repo" "$PROFILE/airootfs/etc/dv-os"
-cp -a "$REPO/." "$PROFILE/airootfs/opt/dv-os/repo/"
-cat > "$PROFILE/airootfs/etc/dv-os/installer-pacman.conf" <<'PACCONF'
+
+ROOT="$PROFILE/airootfs"
+mkdir -p "$ROOT/opt/dv-os/repo" "$ROOT/etc/dv-os"
+cp -a "$REPO/." "$ROOT/opt/dv-os/repo/"
+cat > "$ROOT/etc/dv-os/installer-pacman.conf" <<'PACCONF'
 [options]
 Architecture = auto
 SigLevel = Optional TrustAll
@@ -71,38 +75,117 @@ LocalFileSigLevel = Optional TrustAll
 Server = file:///opt/dv-os/repo
 PACCONF
 
-# Installer engine, API and GUI.
-install -Dm755 "$SCRIPT_DIR/bin/dv-install-engine.py" "$PROFILE/airootfs/usr/local/bin/dv-install-engine.py"
-install -Dm755 "$SCRIPT_DIR/bin/dv-installer-server.py" "$PROFILE/airootfs/usr/local/bin/dv-installer-server.py"
-install -Dm644 "$SCRIPT_DIR/modules/dv-install/gui/index.html" "$PROFILE/airootfs/opt/dv-installer/index.html"
-install -Dm644 "$SCRIPT_DIR/os-meta.conf" "$PROFILE/airootfs/etc/dv-os/os-meta.conf"
+# Installer engine/API and browser UI.
+install -Dm755 "$SCRIPT_DIR/bin/dv-install-engine.py" "$ROOT/usr/local/bin/dv-install-engine.py"
+install -Dm755 "$SCRIPT_DIR/bin/dv-installer-server.py" "$ROOT/usr/local/bin/dv-installer-server.py"
+install -Dm644 "$SCRIPT_DIR/modules/dv-install/gui/index.html" "$ROOT/opt/dv-installer/index.html"
+install -Dm644 "$SCRIPT_DIR/os-meta.conf" "$ROOT/etc/dv-os/os-meta.conf"
 
-# Kiosk boot: no general-purpose live desktop. It starts only the installer UI.
-mkdir -p "$PROFILE/airootfs/root/.config/openbox" "$PROFILE/airootfs/etc/systemd/system/getty@tty1.service.d" "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants"
-cat > "$PROFILE/airootfs/root/.bash_profile" <<'BASH'
+# Target overlay is copied into the installed root after pacstrap.
+OVERLAY="$ROOT/opt/dv-os/target-overlay"
+mkdir -p "$OVERLAY/etc/skel/.config/openbox" "$OVERLAY/etc/skel/.config/tint2" \
+  "$OVERLAY/etc/skel/.config/rofi" "$OVERLAY/etc/skel/Desktop" \
+  "$OVERLAY/usr/local/bin" "$OVERLAY/usr/share/applications" \
+  "$OVERLAY/opt/dv-sitrep" "$OVERLAY/opt/dv-settings/gui" "$OVERLAY/etc/dv-os"
+install -Dm644 "$SCRIPT_DIR/configs/openbox/rc.xml" "$OVERLAY/etc/skel/.config/openbox/rc.xml"
+install -Dm755 "$SCRIPT_DIR/configs/openbox/autostart" "$OVERLAY/etc/skel/.config/openbox/autostart"
+install -Dm644 "$SCRIPT_DIR/configs/tint2/tint2rc" "$OVERLAY/etc/skel/.config/tint2/tint2rc"
+install -Dm644 "$SCRIPT_DIR/configs/rofi/dv.rasi" "$OVERLAY/etc/skel/.config/rofi/dv.rasi"
+install -Dm644 "$SCRIPT_DIR/modules/dv-sitrep/index.html" "$OVERLAY/opt/dv-sitrep/index.html"
+install -Dm644 "$SCRIPT_DIR/modules/dv-settings/gui/index.html" "$OVERLAY/opt/dv-settings/gui/index.html"
+install -Dm755 "$SCRIPT_DIR/bin/dv-menu" "$OVERLAY/usr/local/bin/dv-menu"
+install -Dm755 "$SCRIPT_DIR/bin/dv-sysinfo" "$OVERLAY/usr/local/bin/dv-sysinfo"
+install -Dm755 "$SCRIPT_DIR/bin/dv-settings-server.py" "$OVERLAY/usr/local/bin/dv-settings-server.py"
+install -Dm755 "$SCRIPT_DIR/bin/dv-settings-gui" "$OVERLAY/usr/local/bin/dv-settings-gui"
+for f in "$SCRIPT_DIR/configs/desktop/"*.desktop; do install -Dm755 "$f" "$OVERLAY/etc/skel/Desktop/$(basename "$f")"; done
+cat > "$OVERLAY/usr/share/applications/dv-settings.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DV Settings
+Exec=/usr/local/bin/dv-settings-gui
+Icon=preferences-system
+Terminal=false
+Categories=System;
+DESK
+cat > "$OVERLAY/usr/share/applications/dv-terminal.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Exec=kitty
+Icon=utilities-terminal
+Terminal=false
+Categories=Utility;
+DESK
+cat > "$OVERLAY/usr/share/applications/dv-browser.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Browser
+Exec=chromium
+Icon=web-browser
+Terminal=false
+Categories=Network;
+DESK
+cat > "$OVERLAY/usr/share/applications/dv-files.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Files
+Exec=thunar
+Icon=system-file-manager
+Terminal=false
+Categories=Utility;
+DESK
+cat > "$OVERLAY/usr/share/applications/dv-tactical.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DV Tactical Map
+Exec=chromium --app=file:///opt/dv-sitrep/index.html
+Icon=applications-internet
+Terminal=false
+Categories=Utility;
+DESK
+cat > "$OVERLAY/usr/share/applications/dv-menu.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DV Menu
+Exec=/usr/local/bin/dv-menu
+Icon=system-search
+Terminal=false
+Categories=System;
+NoDisplay=true
+DESK
+cp "$SCRIPT_DIR/os-meta.conf" "$OVERLAY/etc/dv-os/os-meta.conf"
+# Make the user account start the installed desktop on tty1.
+mkdir -p "$OVERLAY/etc/skel/.config/openbox"
+cat > "$OVERLAY/etc/skel/.bash_profile" <<'BASH'
+[[ -f ~/.bashrc ]] && . ~/.bashrc
 if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then
   exec startx
 fi
 BASH
-cat > "$PROFILE/airootfs/root/.xinitrc" <<'XINIT'
+cat > "$OVERLAY/etc/skel/.xinitrc" <<'XINIT'
 exec dbus-launch --exit-with-session openbox-session
 XINIT
-cat > "$PROFILE/airootfs/root/.config/openbox/autostart" <<'AUTO'
+
+# Installer kiosk boots directly into the installer, not a live desktop.
+mkdir -p "$ROOT/root/.config/openbox" "$ROOT/etc/systemd/system/getty@tty1.service.d" \
+  "$ROOT/etc/systemd/system/multi-user.target.wants"
+cat > "$ROOT/root/.bash_profile" <<'BASH'
+if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then exec startx; fi
+BASH
+cat > "$ROOT/root/.xinitrc" <<'XINIT'
+exec dbus-launch --exit-with-session openbox-session
+XINIT
+cat > "$ROOT/root/.config/openbox/autostart" <<'AUTO'
 #!/bin/bash
-/usr/local/bin/dv-installer-server.py >/var/log/dv-installer-server.log 2>&1 &
-for i in $(seq 1 50); do
-  curl -fsS http://127.0.0.1:8789/ >/dev/null && break
-  sleep 0.2
-done
 exec chromium --no-sandbox --kiosk --disable-session-crashed-bubble http://127.0.0.1:8789/
 AUTO
-chmod 755 "$PROFILE/airootfs/root/.config/openbox/autostart" "$PROFILE/airootfs/root/.xinitrc"
-cat > "$PROFILE/airootfs/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'GETTY'
+chmod 755 "$ROOT/root/.config/openbox/autostart" "$ROOT/root/.xinitrc"
+cat > "$ROOT/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'GETTY'
 [Service]
 ExecStart=
 ExecStart=-/sbin/agetty --autologin root --noclear %I $TERM
 GETTY
-cat > "$PROFILE/airootfs/etc/systemd/system/dv-installer.service" <<'SERVICE'
+cat > "$ROOT/etc/systemd/system/dv-installer.service" <<'SERVICE'
 [Unit]
 Description=DV OS Installer API
 After=network.target
@@ -113,12 +196,6 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 SERVICE
-# Server starts before the kiosk browser and is not launched twice.
-sed -i '/dv-installer-server.py/d' "$PROFILE/airootfs/root/.config/openbox/autostart"
-ln -sf /etc/systemd/system/dv-installer.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/dv-installer.service"
-ln -sf /usr/lib/systemd/system/NetworkManager.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
-# Keep the installer network-optional; wired networking is available when present.
-ln -sf /usr/lib/systemd/system/systemd-timesyncd.service "$PROFILE/airootfs/etc/systemd/system/multi-user.target.wants/systemd-timesyncd.service"
-
-# Do not run the legacy live-desktop build script.
+ln -sf /etc/systemd/system/dv-installer.service "$ROOT/etc/systemd/system/multi-user.target.wants/dv-installer.service"
+ln -sf /usr/lib/systemd/system/NetworkManager.service "$ROOT/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 mkarchiso -v -w "$WORK/archiso-work" -o "$OUT" "$PROFILE"
