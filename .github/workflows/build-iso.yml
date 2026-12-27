@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: dv-os-milestone-1-release
+  group: dv-os-installer-only-release
   cancel-in-progress: true
 
 jobs:
