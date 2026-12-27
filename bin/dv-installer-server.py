@@ -47,8 +47,9 @@ def start_install(data):
     def worker():
         try:
             proc=subprocess.Popen([sys.executable,ENGINE],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1)
-            output,_=proc.communicate(json.dumps(data),timeout=7200)
-            for line in output.splitlines():
+            proc.stdin.write(json.dumps(data))
+            proc.stdin.close()
+            for line in proc.stdout:
                 try: event=json.loads(line)
                 except json.JSONDecodeError: log(line); continue
                 if event.get("type")=="progress":
@@ -60,8 +61,9 @@ def start_install(data):
                     with lock: state["error"]=event.get("error","Installation failed")
                 elif event.get("type")=="done":
                     with lock: state["done"]=True
-            if proc.returncode!=0:
-                with lock: state["error"]=state["error"] or "Installer engine exited with code "+str(proc.returncode)
+            code=proc.wait(timeout=7200)
+            if code!=0:
+                with lock: state["error"]=state["error"] or "Installer engine exited with code "+str(code)
             elif not state["done"]:
                 with lock: state["error"]="Installer exited without a completion event"
         except Exception as exc:
