@@ -1,26 +1,9 @@
 #!/usr/bin/env python3
 """DV Settings Server — API on 127.0.0.1:8788"""
-import http.server, socketserver, json, subprocess, os, threading, time, pwd, secrets, grp
+import http.server, socketserver, json, subprocess, os, threading, time, pwd
 
 PORT = 8788
 HTML = '/opt/dv-settings/gui/index.html'
-TOKEN_FILE = '/etc/dv-os/settings.token'
-
-def settings_token():
-    os.makedirs('/etc/dv-os', exist_ok=True)
-    try:
-        token = open(TOKEN_FILE, encoding='utf-8').read().strip()
-        if token: return token
-    except FileNotFoundError:
-        pass
-    token = secrets.token_urlsafe(32)
-    with open(TOKEN_FILE, 'w', encoding='utf-8') as f: f.write(token + chr(10))
-    os.chmod(TOKEN_FILE, 0o640)
-    try: os.chown(TOKEN_FILE, 0, grp.getgrnam('wheel').gr_gid)
-    except KeyError: pass
-    return token
-
-TOKEN = settings_token()
 state = {'running': False, 'done': False, 'error': None, 'status': '', 'log': ''}
 
 def run(cmd, timeout=30, check=False):
@@ -211,8 +194,6 @@ def updates_run():
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
-        if self.path.startswith('/api/') and self.headers.get('X-DV-Settings-Token') != TOKEN:
-            self.j({'ok': False, 'error': 'Unauthorized'}, 403); return
         if self.path in ['/', '/settings', '/settings/']: self.serve_html()
         elif self.path == '/api/network/status': self.j( network_status() )
         elif self.path == '/api/network/wifi/scan': self.j( wifi_scan() )
@@ -223,8 +204,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path == '/api/updates/status': self.j( state )
         else: self.send_response(404); self.end_headers()
     def do_POST(self):
-        if self.headers.get('X-DV-Settings-Token') != TOKEN:
-            self.j({'ok': False, 'error': 'Unauthorized'}, 403); return
         try:
             n = int(self.headers.get('Content-Length', 0))
             d = json.loads(self.rfile.read(n) or b'{}')
@@ -239,7 +218,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.j({'ok': False, 'error': str(e)}, 500)
     def serve_html(self):
         try:
-            c = open(HTML, 'r', encoding='utf-8').read().replace('__DV_SETTINGS_TOKEN__', TOKEN).encode('utf-8')
+            c = open(HTML, 'rb').read()
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(c)))
