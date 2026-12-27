@@ -293,7 +293,7 @@ if __name__=="__main__":
         sys.exit(1)
 , content, flags=re.M)
         current = match.group(1) if match else ""
-        for option in ("apparmor=1", "security=apparmor"):
+        for option in ("apparmor=1", "security=apparmor", "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"):
             if option not in current: current = (current + " " + option).strip()
         line = 'GRUB_CMDLINE_LINUX="' + current + '"'
         if match: content = re.sub(r'^GRUB_CMDLINE_LINUX=".*"
