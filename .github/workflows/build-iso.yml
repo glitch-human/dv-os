@@ -22,10 +22,8 @@ jobs:
           docker system prune -af || true
           df -h
 
-      - name: Checkout milestone branch
+      - name: Checkout triggering commit
         uses: actions/checkout@v4
-        with:
-          ref: milestone-1-fixes
 
       - name: Build installer-only ISO
         run: |
