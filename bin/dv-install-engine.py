@@ -83,6 +83,20 @@ def validate_disk(disk):
         raise ValueError("Target disk or one of its partitions is mounted")
     return node
 
+def validate_manual_partition(disk_node, partition, role):
+    if not isinstance(partition, str) or not re.fullmatch(r"/dev/[A-Za-z0-9._+-]+", partition):
+        raise ValueError(f"Invalid {role} partition path")
+    children = disk_node.get("children") or []
+    match = next((p for p in children if p.get("path") == partition and p.get("type") == "part"), None)
+    if not match:
+        raise ValueError(f"{role} must be a partition directly on the selected target disk")
+    if any(x.strip() for x in (match.get("mountpoints") or []) if x):
+        raise ValueError(f"{role} partition is mounted")
+    if int(match.get("size") or 0) < (512 * 1024**2 if role == "EFI" else 8 * 1024**3):
+        raise ValueError(f"{role} partition is too small")
+    return partition
+
+
 def check_install_media(disk):
     source = subprocess.run(["findmnt","-n","-o","SOURCE","/run/archiso/bootmnt"],
                             text=True,capture_output=True).stdout.strip()
@@ -129,25 +143,40 @@ def install(cfg):
         raise ValueError("LUKS2 passphrase must be at least 12 characters")
 
     uefi = os.path.isdir("/sys/firmware/efi")
-    p1,p2,p3 = partition_paths(disk,uefi)
+    partition_mode = cfg.get("partition_mode", "auto")
+    if partition_mode not in ("auto", "manual"):
+        raise ValueError("Invalid partitioning mode")
+    if partition_mode == "manual":
+        if not uefi:
+            raise ValueError("Manual partition assignment currently requires UEFI boot")
+        p1 = validate_manual_partition(node, cfg.get("efi_partition"), "EFI")
+        p2 = validate_manual_partition(node, cfg.get("root_partition"), "root")
+        if p1 == p2:
+            raise ValueError("EFI and root must be different partitions")
+        p3 = None
+    else:
+        p1,p2,p3 = partition_paths(disk,uefi)
     emit(1,"Disk safety checks",100,"Disk identity and mount state verified")
     if os.path.ismount(MOUNT): raise RuntimeError("Installer mountpoint is already in use")
     os.makedirs(MOUNT,exist_ok=True)
 
-    run(["wipefs","--all","--force",disk],2,"Partitioning",10)
-    run(["sgdisk","--zap-all",disk],2,"Partitioning",25)
-    if uefi:
-        run(["sgdisk","--new=1:0:+1G","--typecode=1:ef00","--change-name=1:DV_EFI",
-             "--new=2:0:0","--typecode=2:8300","--change-name=2:DV_ROOT",disk],
-            2,"Partitioning",100)
+    if partition_mode == "auto":
+        run(["wipefs","--all","--force",disk],2,"Partitioning",10)
+        run(["sgdisk","--zap-all",disk],2,"Partitioning",25)
+        if uefi:
+            run(["sgdisk","--new=1:0:+1G","--typecode=1:ef00","--change-name=1:DV_EFI",
+                 "--new=2:0:0","--typecode=2:8300","--change-name=2:DV_ROOT",disk],
+                2,"Partitioning",100)
+        else:
+            run(["sgdisk","--new=1:0:+2M","--typecode=1:ef02","--change-name=1:BIOS_GRUB",
+                 "--new=2:0:+1G","--typecode=2:8300","--change-name=2:DV_BOOT",
+                 "--new=3:0:0","--typecode=3:8300","--change-name=3:DV_ROOT",disk],
+                2,"Partitioning",100)
+        run(["partprobe",disk],2,"Partitioning",100)
+        run(["udevadm","settle"],2,"Partitioning",100)
+        time.sleep(1)
     else:
-        run(["sgdisk","--new=1:0:+2M","--typecode=1:ef02","--change-name=1:BIOS_GRUB",
-             "--new=2:0:+1G","--typecode=2:8300","--change-name=2:DV_BOOT",
-             "--new=3:0:0","--typecode=3:8300","--change-name=3:DV_ROOT",disk],
-            2,"Partitioning",100)
-    run(["partprobe",disk],2,"Partitioning",100)
-    run(["udevadm","settle"],2,"Partitioning",100)
-    time.sleep(1)
+        emit(2,"Manual partitioning",100,"Using the selected EFI and root partitions without repartitioning the whole disk")
 
     boot_part = p1 if uefi else p2
     root_part = p2 if uefi else p3
