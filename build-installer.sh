@@ -200,6 +200,16 @@ Categories=System;
 NoDisplay=true
 DESK
 cp "$SCRIPT_DIR/os-meta.conf" "$OVERLAY/etc/dv-os/os-meta.conf"
+cat > "$OVERLAY/etc/os-release" <<'OSREL'
+NAME="DV OS"
+PRETTY_NAME="DV OS — Security and Situational Awareness Workstation"
+ID=dvos
+ID_LIKE=arch
+BUILD_ID=milestone-1
+ANSI_COLOR="0;32"
+HOME_URL="https://github.com/glitch-human/dv-os"
+SUPPORT_URL="https://github.com/glitch-human/dv-os/issues"
+OSREL
 mkdir -p "$OVERLAY/etc/sysctl.d" "$OVERLAY/etc/modprobe.d" "$OVERLAY/etc/profile.d" "$OVERLAY/etc/ufw" "$OVERLAY/etc/default"
 cat > "$OVERLAY/etc/sysctl.d/99-dv-hardening.conf" <<'SYSCTL'
 kernel.kptr_restrict=2
