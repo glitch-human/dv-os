@@ -8,6 +8,7 @@ PROFILE="$WORK/profile"
 CACHE="$WORK/pkgcache"
 REPO="$WORK/repo"
 OUT="$SCRIPT_DIR/out"
+rm -f "$OUT"/*.iso "$OUT"/*.iso.*
 trap 'rc=$?; echo "DV installer build failed at line $LINENO (exit $rc)" >&2; exit "$rc"' ERR
 [[ $EUID -eq 0 ]] || { echo "Run inside the privileged Arch build container." >&2; exit 1; }
 rm -rf "$WORK"
@@ -17,6 +18,11 @@ cp -a /usr/share/archiso/configs/releng/. "$PROFILE/"
 sed -i 's/iso_name="archlinux"/iso_name="dv-os-installer"/' "$PROFILE/profiledef.sh"
 
 # Installer runtime: minimal X/Openbox kiosk, storage tools, network and pacstrap.
+sed -i '/^linux$/d' "$PROFILE/packages.x86_64"
+for f in "$PROFILE"/efiboot/loader/entries/*.conf "$PROFILE"/syslinux/*.cfg; do
+  [[ -f "$f" ]] || continue
+  sed -i 's/vmlinuz-linux/vmlinuz-linux-hardened/g; s/initramfs-linux/initramfs-linux-hardened/g' "$f"
+done
 cat >> "$PROFILE/packages.x86_64" <<'PKGS'
 linux-hardened
 linux-firmware
@@ -97,6 +103,19 @@ install -Dm755 "$SCRIPT_DIR/bin/dv-menu" "$OVERLAY/usr/local/bin/dv-menu"
 install -Dm755 "$SCRIPT_DIR/bin/dv-sysinfo" "$OVERLAY/usr/local/bin/dv-sysinfo"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-server.py" "$OVERLAY/usr/local/bin/dv-settings-server.py"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-gui" "$OVERLAY/usr/local/bin/dv-settings-gui"
+mkdir -p "$OVERLAY/etc/systemd/system/multi-user.target.wants"
+cat > "$OVERLAY/etc/systemd/system/dv-settings.service" <<'SERVICE'
+[Unit]
+Description=DV OS Settings API
+After=NetworkManager.service
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/dv-settings-server.py
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+SERVICE
+ln -sf /etc/systemd/system/dv-settings.service "$OVERLAY/etc/systemd/system/multi-user.target.wants/dv-settings.service"
 for f in "$SCRIPT_DIR/configs/desktop/"*.desktop; do install -Dm755 "$f" "$OVERLAY/etc/skel/Desktop/$(basename "$f")"; done
 cat > "$OVERLAY/usr/share/applications/dv-settings.desktop" <<'DESK'
 [Desktop Entry]
