@@ -28,7 +28,7 @@
   <keyboard>
     <chainQuitKey>C-g</chainQuitKey>
     <keybind key="Super_L"><action name="Execute"><command>/usr/bin/python3 /usr/local/bin/dv-menu</command></action></keybind>
-    <keybind key="W-space"><action name="Execute"><command>/usr/local/bin/dv-menu</command></action></keybind>
+    <keybind key="W-space"><action name="Execute"><command>/usr/bin/python3 /usr/local/bin/dv-menu</command></action></keybind>
     <keybind key="W-Return"><action name="Execute"><command>kitty</command></action></keybind>
     <keybind key="W-m"><action name="Execute"><command>chromium --no-sandbox --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html</command></action></keybind>
     <keybind key="W-e"><action name="Execute"><command>thunar</command></action></keybind>
