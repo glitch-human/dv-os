@@ -74,7 +74,7 @@ PKGS
 TARGET_PACKAGES=(
   base linux-hardened linux-firmware intel-ucode grub efibootmgr kbd tzdata xkeyboard-config networkmanager wpa_supplicant sudo
   python git openssh
-  xorg-server xorg-xinit xorg-xauth xorg-xhost xorg-xrandr xorg-xinput xf86-input-libinput xf86-input-evdev
+  xorg-server xorg-xinit xorg-xauth xorg-xhost xorg-xrandr xorg-xinput libinput xf86-input-libinput xf86-input-evdev
   openbox obconf-qt tint2 wmctrl rofi kitty chromium thunar thunar-volman pcmanfm
   dbus mesa xfce4-settings xfconf xfce4-session exo
   xfce4-power-manager xfce4-notifyd network-manager-applet pasystray lxappearance
@@ -180,6 +180,26 @@ with open(sys.argv[2],"w",encoding="utf-8") as f:
 PY
 install -Dm644 "$SCRIPT_DIR/modules/dv-settings/gui/index.html" "$OVERLAY/opt/dv-settings/gui/index.html"
 install -Dm755 "$SCRIPT_DIR/bin/dv-menu" "$OVERLAY/usr/local/bin/dv-menu"
+chmod 0755 "$OVERLAY/usr/local/bin/dv-menu"
+# Explicit Xorg libinput classes for laptop touchpads and external mice.
+mkdir -p "$OVERLAY/etc/X11/xorg.conf.d"
+cat > "$OVERLAY/etc/X11/xorg.conf.d/40-libinput.conf" <<'XORG'
+Section "InputClass"
+    Identifier "DV libinput touchpad"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "on"
+    Option "NaturalScrolling" "false"
+    Option "DisableWhileTyping" "true"
+EndSection
+
+Section "InputClass"
+    Identifier "DV libinput mouse"
+    MatchIsPointer "on"
+    MatchIsTouchpad "off"
+    Driver "libinput"
+EndSection
+XORG
 install -Dm755 "$SCRIPT_DIR/bin/dv-sysinfo" "$OVERLAY/usr/local/bin/dv-sysinfo"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-server.py" "$OVERLAY/usr/local/bin/dv-settings-server.py"
 install -Dm755 "$SCRIPT_DIR/bin/dv-settings-gui" "$OVERLAY/usr/local/bin/dv-settings-gui"
@@ -244,7 +264,7 @@ Type=Application
 Name=DV Menu
 Name[fi]=DV-valikko
 Name[uk]=Меню DV
-Exec=/usr/local/bin/dv-menu
+Exec=/usr/bin/python3 /usr/local/bin/dv-menu
 Icon=dv-os
 Terminal=false
 Categories=System;Utility;
@@ -255,7 +275,7 @@ Type=Application
 Name=Cybersecurity Tools
 Name[fi]=Kyberturvallisuustyökalut
 Name[uk]=Інструменти кібербезпеки
-Exec=/usr/local/bin/dv-menu --tools
+Exec=/usr/bin/python3 /usr/local/bin/dv-menu --tools
 Icon=applications-security
 Terminal=false
 Categories=System;Security;
@@ -319,7 +339,7 @@ cat > "$OVERLAY/usr/share/applications/dv-menu.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=DV Menu
-Exec=/usr/local/bin/dv-menu
+Exec=/usr/bin/python3 /usr/local/bin/dv-menu
 Icon=system-search
 Terminal=false
 Categories=System;
