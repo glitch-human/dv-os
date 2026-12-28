@@ -6,7 +6,7 @@ background_color = #0a0e0a 98
 border_color = #2a3326 100
 
 # Launcher, running apps, CPU/RAM, system tray, battery and clock.
-panel_items = L T E S B C
+panel_items = LPPPPTESBC
 panel_position = top center horizontal
 panel_size = 100% 36
 panel_monitor = primary
@@ -47,6 +47,43 @@ launcher_item_app = /usr/share/applications/dv-terminal.desktop
 launcher_item_app = /usr/share/applications/dv-browser.desktop
 launcher_item_app = /usr/share/applications/dv-files.desktop
 launcher_item_app = /usr/share/applications/dv-tactical.desktop
+
+# Four clickable virtual desktops, matching the Openbox desktop order.
+button = new
+button_text = 1
+button_tooltip = SITREP-MAP
+button_font = JetBrains Mono Bold 9
+button_font_color = #889078 100
+button_background_id = 0
+button_padding = 8 2
+button_lclick_command = wmctrl -s 0
+
+button = new
+button_text = 2
+button_tooltip = OSINT-RECON
+button_font = JetBrains Mono Bold 9
+button_font_color = #889078 100
+button_background_id = 0
+button_padding = 8 2
+button_lclick_command = wmctrl -s 1
+
+button = new
+button_text = 3
+button_tooltip = SIGINT-RF
+button_font = JetBrains Mono Bold 9
+button_font_color = #889078 100
+button_background_id = 0
+button_padding = 8 2
+button_lclick_command = wmctrl -s 2
+
+button = new
+button_text = 4
+button_tooltip = DEV-OPS
+button_font = JetBrains Mono Bold 9
+button_font_color = #889078 100
+button_background_id = 0
+button_padding = 8 2
+button_lclick_command = wmctrl -s 3
 
 execp = new
 execp_command = /usr/local/bin/dv-sysinfo
