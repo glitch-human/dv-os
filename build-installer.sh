@@ -339,9 +339,23 @@ XINIT
 # Installer kiosk boots directly into the installer, not a live desktop.
 mkdir -p "$ROOT/root/.config/openbox" "$ROOT/etc/systemd/system/getty@tty1.service.d" \
   "$ROOT/etc/systemd/system/multi-user.target.wants"
+# ArchISO images may use either bash or zsh as root's login shell. Install
+# both login profiles so X starts automatically on tty1 whichever is active.
 cat > "$ROOT/root/.bash_profile" <<'BASH'
-if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then exec startx; fi
+if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then exec /usr/bin/startx; fi
 BASH
+cat > "$ROOT/root/.zprofile" <<'ZSH'
+if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then exec /usr/bin/startx; fi
+ZSH
+# Disable Chromium password saving in the installer kiosk. The disk
+# confirmation field must never be treated as a saved login name.
+mkdir -p "$ROOT/etc/chromium/policies/managed"
+cat > "$ROOT/etc/chromium/policies/managed/dv-os-installer.json" <<'POLICY'
+{
+  "PasswordManagerEnabled": false
+}
+POLICY
+chmod 0644 "$ROOT/etc/chromium/policies/managed/dv-os-installer.json"
 cat > "$ROOT/root/.xinitrc" <<'XINIT'
 exec dbus-run-session -- openbox-session
 XINIT
@@ -351,7 +365,7 @@ for i in $(seq 1 50); do
   curl -fsS http://127.0.0.1:8789/ >/dev/null && break
   sleep 0.2
 done
-exec chromium --no-sandbox --disable-gpu --kiosk --disable-session-crashed-bubble http://127.0.0.1:8789/
+exec chromium --no-sandbox --disable-gpu --disable-save-password-bubble --password-store=basic --kiosk --disable-session-crashed-bubble http://127.0.0.1:8789/
 AUTO
 chmod 755 "$ROOT/root/.config/openbox/autostart" "$ROOT/root/.xinitrc"
 cat > "$ROOT/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'GETTY'
