@@ -292,7 +292,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 length=int(self.headers.get("Content-Length","0"))
                 if length<=0 or length>16384: self.send_json({"error":"Invalid request size"},400); return
                 data=json.loads(self.rfile.read(length))
-                allowed={"disk","disk_identity","confirm_text","partition_mode","efi_partition","root_partition","encryption","luks_pass","root_pass","username","user_pass","locale","keymap","timezone","hostname"}
+                allowed={"disk","disk_identity","confirm_text","partition_mode","efi_partition","root_partition","encryption","luks_pass","root_pass","username","user_pass","locale","keymap","xkb_layout","xkb_variant","timezone","hostname"}
                 if set(data)-allowed: self.send_json({"error":"Unexpected configuration fields"},400); return
                 selected={d["path"]:d for d in disks()}.get(data.get("disk"))
                 if not selected or selected["excluded"]: self.send_json({"error":"Selected disk is unavailable or unsafe"},400); return
