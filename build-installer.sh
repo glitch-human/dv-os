@@ -132,6 +132,11 @@ python3 -m py_compile "$SCRIPT_DIR/bin/dv-install-engine.py" "$SCRIPT_DIR/bin/dv
 # Installer engine/API and browser UI.
 install -Dm755 "$SCRIPT_DIR/bin/dv-install-engine.py" "$ROOT/usr/local/bin/dv-install-engine.py"
 install -Dm755 "$SCRIPT_DIR/bin/dv-installer-server.py" "$ROOT/usr/local/bin/dv-installer-server.py"
+# Explicitly enforce and verify executable mode; systemd uses this file directly.
+chmod 0755 "$ROOT/usr/local/bin/dv-installer-server.py" "$ROOT/usr/local/bin/dv-install-engine.py"
+[[ -x "$ROOT/usr/local/bin/dv-installer-server.py" ]] || {
+  echo "Installer API is not executable in the ISO root." >&2; exit 1;
+}
 install -Dm644 "$SCRIPT_DIR/modules/dv-install/gui/index.html" "$ROOT/opt/dv-installer/index.html"
 install -Dm644 "$SCRIPT_DIR/os-meta.conf" "$ROOT/etc/dv-os/os-meta.conf"
 
