@@ -1,0 +1,23 @@
+[Unit]
+Description=DV OS Installer API
+Documentation=https://github.com/glitch-human/dv-os
+After=local-fs.target
+Wants=local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/dv-installer
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/usr/bin/test -x /usr/bin/python3
+ExecStartPre=/usr/bin/test -r /usr/local/bin/dv-installer-server.py
+ExecStartPre=/usr/bin/test -r /opt/dv-installer/index.html
+ExecStart=/usr/bin/python3 -u /usr/local/bin/dv-installer-server.py
+Restart=on-failure
+RestartSec=2
+TimeoutStartSec=30
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
