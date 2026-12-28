@@ -64,12 +64,14 @@ grub
 efibootmgr
 arch-install-scripts
 mkinitcpio
+kbd
+tzdata
 PKGS
 
 # Complete offline dependency closure for the installed DV OS.
 # This must cover every package named by dv-install-engine.py.
 TARGET_PACKAGES=(
-  base linux-hardened linux-firmware intel-ucode grub efibootmgr networkmanager wpa_supplicant sudo
+  base linux-hardened linux-firmware intel-ucode grub efibootmgr kbd tzdata networkmanager wpa_supplicant sudo
   python git openssh
   xorg-server xorg-xinit xorg-xauth xorg-xhost xorg-xrandr xorg-xinput xf86-input-libinput xf86-input-evdev
   openbox obconf-qt tint2 wmctrl rofi kitty chromium thunar thunar-volman pcmanfm
