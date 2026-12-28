@@ -16,7 +16,7 @@ start_once() {
 }
 start_once xfsettingsd xfsettingsd --daemon
 start_once polkit-gnome-authentication-agent-1 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
-start_once nm-applet nm-applet --indicator
+start_once nm-applet nm-applet
 start_once pasystray pasystray
 start_once xfce4-power-manager xfce4-power-manager --daemon
 start_once xfce4-notifyd /usr/lib/xfce4/notifyd/xfce4-notifyd
