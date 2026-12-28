@@ -6,7 +6,7 @@ MOUNT = "/mnt/dv-os"
 OFFLINE_REPO = "/opt/dv-os/repo"
 PACMAN_CONF = "/etc/dv-os/installer-pacman.conf"
 PACKAGES = [
-    "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr",
+    "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr", "kbd", "tzdata",
     "networkmanager", "wpa_supplicant", "sudo", "openssh", "git", "python", "curl", "intel-ucode",
     "xorg-server", "xorg-xinit", "xorg-xauth", "xorg-xhost", "xorg-xrandr",
     "xorg-xinput", "xf86-input-libinput", "xf86-input-evdev", "openbox", "obconf-qt", "tint2", "wmctrl", "rofi",
