@@ -37,6 +37,127 @@ def disks():
     walk(json.loads(raw).get("blockdevices",[]))
     return result
 
+def locale_options():
+    """Return every UTF-8 locale supported by the glibc data bundled in this ISO."""
+    supported=Path("/usr/share/i18n/SUPPORTED")
+    rows={}
+    if supported.is_file():
+        for raw in supported.read_text(encoding="utf-8",errors="replace").splitlines():
+            line=raw.strip()
+            if not line or line.startswith("#"): continue
+            fields=line.split()
+            if len(fields)<2 or fields[1].upper()!="UTF-8": continue
+            value=fields[0]
+            rows[value]=value
+    if not rows:
+        locale_gen=Path("/etc/locale.gen")
+        if locale_gen.is_file():
+            for raw in locale_gen.read_text(encoding="utf-8",errors="replace").splitlines():
+                line=raw.lstrip("# ").strip()
+                fields=line.split()
+                if len(fields)>=2 and fields[1].upper()=="UTF-8":
+                    rows[fields[0]]=fields[0]
+    result=[]
+    locale_root=Path("/usr/share/i18n/locales")
+    for value in sorted(rows,key=str.casefold):
+        base=value.split(".",1)[0].split("@",1)[0]
+        language=territory=""
+        source=locale_root/base
+        if source.is_file():
+            try:
+                inside=False
+                for line in source.read_text(encoding="utf-8",errors="replace").splitlines():
+                    if line.strip()=="LC_IDENTIFICATION": inside=True; continue
+                    if inside and line.strip()=="END LC_IDENTIFICATION": break
+                    if inside:
+                        m=__import__("re").match(r'^\\s*(language|territory)\\s+"(.*?)"',line)
+                        if m:
+                            if m.group(1)=="language": language=m.group(2)
+                            else: territory=m.group(2)
+            except OSError:
+                pass
+        descriptor=" — ".join(x for x in (language,territory) if x)
+        label=(descriptor+" · "+value) if descriptor else value
+        result.append({"value":value,"label":label})
+    return result
+
+def keymap_options():
+    """Enumerate all keymap files included by the kbd package."""
+    root=Path("/usr/share/kbd/keymaps")
+    result=[]
+    if root.is_dir():
+        suffixes=(".map.gz",".map.xz",".map.bz2",".map")
+        for path in root.rglob("*"):
+            try:
+                if not path.is_file(): continue
+                filename=path.name
+                suffix=next((x for x in suffixes if filename.endswith(x)),None)
+                if not suffix: continue
+                value=(path.relative_to(root).as_posix())[:-len(suffix)]
+                if not value or value.startswith("../"): continue
+                label=Path(value).name
+                if "/" in value: label += " — " + value
+                result.append({"value":value,"label":label})
+            except (OSError,ValueError):
+                continue
+    unique={x["value"]:x for x in result}
+    return sorted(unique.values(),key=lambda x:x["value"].casefold())
+
+def timezone_options():
+    """Enumerate timezone files and aliases from tzdata, excluding metadata/duplicates."""
+    root=Path("/usr/share/zoneinfo")
+    excluded={"zone.tab","zone1970.tab","iso3166.tab","leap-seconds.list",
+              "leapseconds","tzdata.zi","localtime","posixrules","Factory"}
+    result=[]
+    if root.is_dir():
+        for current,dirs,files in os.walk(root,followlinks=False):
+            rel_dir=Path(current).relative_to(root)
+            dirs[:]=[d for d in dirs if d not in ("posix","right")]
+            for filename in files:
+                rel=(rel_dir/filename).as_posix()
+                if rel in excluded or filename.startswith("."): continue
+                path=Path(current)/filename
+                try:
+                    if path.is_file(): result.append(rel)
+                except OSError:
+                    continue
+    return sorted(set(result),key=str.casefold)
+
+def installer_options():
+    locales=locale_options()
+    keymaps=keymap_options()
+    timezones=timezone_options()
+    def choose_default(candidates,preferred,fallback):
+        values={x["value"] if isinstance(x,dict) else x for x in candidates}
+        return preferred if preferred in values else fallback if fallback in values else (next(iter(sorted(values))) if values else "")
+    current_locale="en_US.UTF-8"
+    try:
+        for line in Path("/etc/locale.conf").read_text().splitlines():
+            if line.startswith("LANG="): current_locale=line.split("=",1)[1].strip().strip('"')
+    except OSError: pass
+    current_keymap="us"
+    try:
+        for line in Path("/etc/vconsole.conf").read_text().splitlines():
+            if line.startswith("KEYMAP="): current_keymap=line.split("=",1)[1].strip()
+    except OSError: pass
+    current_timezone=""
+    try:
+        localtime=Path("/etc/localtime")
+        resolved=Path(os.path.realpath(localtime))
+        current_timezone=resolved.relative_to(root).as_posix()
+    except (OSError,ValueError,NameError):
+        pass
+    return {
+        "locales":locales,
+        "keymaps":keymaps,
+        "timezones":timezones,
+        "defaults":{
+            "locale":choose_default(locales,current_locale,"en_US.UTF-8"),
+            "keymap":choose_default(keymaps,current_keymap,"us"),
+            "timezone":choose_default(timezones,current_timezone,"UTC")
+        }
+    }
+
 def partition_list(disk):
     selected = {d["path"]: d for d in disks()}.get(disk)
     if not selected or selected["excluded"]:
@@ -107,6 +228,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header("Cache-Control","no-store"); self.send_header("Content-Length",str(len(body)))
                 self.end_headers(); self.wfile.write(body)
             except Exception as exc: self.send_error(500,str(exc))
+        elif self.path=="/api/options":
+            try:
+                options=installer_options()
+                if not options["locales"] or not options["keymaps"] or not options["timezones"]:
+                    raise RuntimeError("Installer option data is incomplete: glibc locales, kbd keymaps and tzdata are required in the ISO")
+                self.send_json(options)
+            except Exception as exc: self.send_json({"error":str(exc)},500)
         elif self.path=="/api/disks":
             try: self.send_json({"disks":disks()})
             except Exception as exc: self.send_json({"error":str(exc)},500)
