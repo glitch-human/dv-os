@@ -1,99 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_config xmlns="http://openbox.org/3.4/rc">
-  <resistance>
-    <strength>10</strength>
-    <screen_edge_strength>20</screen_edge_strength>
-  </resistance>
-  <focus>
-    <focusNew>yes</focusNew>
-    <followMouse>no</followMouse>
-    <focusLast>yes</focusLast>
-    <underMouse>yes</underMouse>
-    <focusDelay>200</focusDelay>
-    <raiseOnFocus>no</raiseOnFocus>
-  </focus>
-  <placement>
-    <policy>Smart</policy>
-    <center>yes</center>
-  </placement>
-  <theme>
-    <name>Default</name>
-    <titleLayout>NLIMC</titleLayout>
-    <keepBorder>yes</keepBorder>
-    <animateIconify>no</animateIconify>
+  <resistance><strength>10</strength><screen_edge_strength>20</screen_edge_strength></resistance>
+  <focus><focusNew>yes</focusNew><followMouse>no</followMouse><focusLast>yes</focusLast><underMouse>yes</underMouse><focusDelay>150</focusDelay><raiseOnFocus>yes</raiseOnFocus></focus>
+  <placement><policy>Smart</policy><center>yes</center></placement>
+  <theme><name>Default</name><titleLayout>NLIMC</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
     <font place="ActiveWindow"><name>JetBrains Mono</name><size>9</size><weight>bold</weight></font>
     <font place="InactiveWindow"><name>JetBrains Mono</name><size>9</size></font>
   </theme>
-  <desktops>
-    <number>4</number>
-    <firstdesk>1</firstdesk>
-    <names>
-      <name>SITREP-MAP</name>
-      <name>OSINT-RECON</name>
-      <name>SIGINT-RF</name>
-      <name>DEV-OPS</name>
-    </names>
-  </desktops>
-  <resize>
-    <drawContents>no</drawContents>
-    <popupShow>Nonpixel</popupShow>
-  </resize>
-  <mouse>
-    <dragThreshold>10</dragThreshold>
-    <doubleClickTime>500</doubleClickTime>
-    <context name="Frame">
-      <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
-      <mousebind button="Left" action="Drag"><action name="Move"/></mousebind>
-    </context>
-    <context name="Titlebar">
-      <mousebind button="Left" action="Drag"><action name="Move"/></mousebind>
-      <mousebind button="Left" action="DoubleClick"><action name="ToggleMaximize"/></mousebind>
-    </context>
-    <context name="Top">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>top</edge></action></mousebind>
-    </context>
-    <context name="Bottom">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>bottom</edge></action></mousebind>
-    </context>
-    <context name="Left">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>left</edge></action></mousebind>
-    </context>
-    <context name="Right">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>right</edge></action></mousebind>
-    </context>
-    <context name="TRCorner">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>topright</edge></action></mousebind>
-    </context>
-    <context name="BRCorner">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>bottomright</edge></action></mousebind>
-    </context>
-    <context name="TLCorner">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>topleft</edge></action></mousebind>
-    </context>
-    <context name="BLCorner">
-      <mousebind button="Left" action="Drag"><action name="Resize"><edge>bottomleft</edge></action></mousebind>
-    </context>
-    <context name="Client">
-      <mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind>
-    </context>
-    <context name="Close">
-      <mousebind button="Left" action="Press">
-        <action name="Close"/>
-      </mousebind>
-    </context>
-    <context name="Maximize">
-      <mousebind button="Left" action="Press">
-        <action name="ToggleMaximize"/>
-      </mousebind>
-      <mousebind button="Middle" action="Press">
-        <action name="ToggleMaximizeFull"/>
-      </mousebind>
-    </context>
-    <context name="Iconify">
-      <mousebind button="Left" action="Press">
-        <action name="Iconify"/>
-      </mousebind>
-    </context>
+  <desktops><number>4</number><firstdesk>1</firstdesk><names><name>SITREP-MAP</name><name>OSINT-RECON</name><name>SIGINT-RF</name><name>DEV-OPS</name></names></desktops>
+  <resize><drawContents>no</drawContents><popupShow>Nonpixel</popupShow></resize>
+  <mouse><dragThreshold>8</dragThreshold><doubleClickTime>500</doubleClickTime>
+    <context name="Frame"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind><mousebind button="Left" action="Drag"><action name="Move"/></mousebind><mousebind button="Right" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
+    <context name="Titlebar"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind><mousebind button="Left" action="Drag"><action name="Move"/></mousebind><mousebind button="Left" action="DoubleClick"><action name="ToggleMaximize"/></mousebind><mousebind button="Middle" action="Press"><action name="Lower"/></mousebind></context>
+    <context name="Top"><mousebind button="Left" action="Drag"><action name="Resize"><edge>top</edge></action></mousebind></context>
+    <context name="Bottom"><mousebind button="Left" action="Drag"><action name="Resize"><edge>bottom</edge></action></mousebind></context>
+    <context name="Left"><mousebind button="Left" action="Drag"><action name="Resize"><edge>left</edge></action></mousebind></context>
+    <context name="Right"><mousebind button="Left" action="Drag"><action name="Resize"><edge>right</edge></action></mousebind></context>
+    <context name="TRCorner"><mousebind button="Left" action="Drag"><action name="Resize"><edge>topright</edge></action></mousebind></context>
+    <context name="BRCorner"><mousebind button="Left" action="Drag"><action name="Resize"><edge>bottomright</edge></action></mousebind></context>
+    <context name="TLCorner"><mousebind button="Left" action="Drag"><action name="Resize"><edge>topleft</edge></action></mousebind></context>
+    <context name="BLCorner"><mousebind button="Left" action="Drag"><action name="Resize"><edge>bottomleft</edge></action></mousebind></context>
+    <context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
+    <context name="Close"><mousebind button="Left" action="Press"><action name="Close"/></mousebind></context>
+    <context name="Maximize"><mousebind button="Left" action="Press"><action name="ToggleMaximize"/></mousebind><mousebind button="Middle" action="Press"><action name="ToggleMaximizeFull"/></mousebind></context>
+    <context name="Iconify"><mousebind button="Left" action="Press"><action name="Iconify"/></mousebind></context>
   </mouse>
   <keyboard>
     <chainQuitKey>C-g</chainQuitKey>
@@ -102,21 +32,17 @@
     <keybind key="W-Return"><action name="Execute"><command>kitty</command></action></keybind>
     <keybind key="W-m"><action name="Execute"><command>chromium --no-sandbox --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html</command></action></keybind>
     <keybind key="W-e"><action name="Execute"><command>thunar</command></action></keybind>
-    <keybind key="W-q"><action name="Close"/></keybind>
-    <keybind key="A-F4"><action name="Close"/></keybind>
-    <keybind key="W-f"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="W-s"><action name="Execute"><command>/usr/local/bin/dv-settings-gui</command></action></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind><keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="W-f"><action name="ToggleFullscreen"/></keybind><keybind key="W-d"><action name="ToggleShowDesktop"/></keybind>
     <keybind key="W-Left"><action name="MoveResizeTo"><x>0</x><y>0</y><width>50%</width><height>100%</height></action></keybind>
     <keybind key="W-Right"><action name="MoveResizeTo"><x>-0</x><y>0</y><width>50%</width><height>100%</height></action></keybind>
-    <keybind key="W-1"><action name="Desktop"><desktop>1</desktop></action></keybind>
-    <keybind key="W-2"><action name="Desktop"><desktop>2</desktop></action></keybind>
-    <keybind key="W-3"><action name="Desktop"><desktop>3</desktop></action></keybind>
-    <keybind key="W-4"><action name="Desktop"><desktop>4</desktop></action></keybind>
+    <keybind key="W-1"><action name="Desktop"><desktop>1</desktop></action></keybind><keybind key="W-2"><action name="Desktop"><desktop>2</desktop></action></keybind>
+    <keybind key="W-3"><action name="Desktop"><desktop>3</desktop></action></keybind><keybind key="W-4"><action name="Desktop"><desktop>4</desktop></action></keybind>
     <keybind key="A-Tab"><action name="NextWindow"><dialog>none</dialog></action></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute"><command>pactl set-sink-volume @DEFAULT_SINK@ +5%</command></action></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute"><command>pactl set-sink-volume @DEFAULT_SINK@ -5%</command></action></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute"><command>pactl set-sink-mute @DEFAULT_SINK@ toggle</command></action></keybind>
   </keyboard>
-  <applications>
-    <application class="*">
-      <decor>yes</decor>
-      <maximized>no</maximized>
-    </application>
-  </applications>
+  <applications><application class="*"><decor>yes</decor><maximized>no</maximized></application></applications>
 </openbox_config>
