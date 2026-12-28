@@ -71,8 +71,8 @@ PKGS
 TARGET_PACKAGES=(
   base linux-hardened linux-firmware intel-ucode grub efibootmgr networkmanager wpa_supplicant sudo
   python git openssh
-  xorg-server xorg-xinit xorg-xauth xorg-xhost xorg-xrandr xorg-xinput xf86-input-libinput
-  openbox obconf-qt tint2 rofi kitty chromium thunar thunar-volman pcmanfm
+  xorg-server xorg-xinit xorg-xauth xorg-xhost xorg-xrandr xorg-xinput xf86-input-libinput xf86-input-evdev
+  openbox obconf-qt tint2 wmctrl rofi kitty chromium thunar thunar-volman pcmanfm
   dbus mesa xfce4-settings xfconf xfce4-session exo
   xfce4-power-manager xfce4-notifyd network-manager-applet pasystray lxappearance
   udisks2 gvfs gvfs-mtp polkit polkit-gnome
