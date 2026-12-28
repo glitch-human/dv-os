@@ -71,8 +71,11 @@ PKGS
 TARGET_PACKAGES=(
   base linux-hardened linux-firmware intel-ucode grub efibootmgr networkmanager wpa_supplicant sudo
   python git openssh
-  xorg-server xorg-xinit xorg-xauth openbox tint2 rofi kitty chromium thunar pcmanfm
-  dbus mesa
+  xorg-server xorg-xinit xorg-xauth xorg-xhost xorg-xrandr xorg-xinput xf86-input-libinput
+  openbox obconf-qt tint2 rofi kitty chromium thunar thunar-volman pcmanfm
+  dbus mesa xfce4-settings xfconf xfce4-session exo
+  xfce4-power-manager xfce4-notifyd network-manager-applet pasystray lxappearance
+  udisks2 gvfs gvfs-mtp polkit polkit-gnome
   ttf-jetbrains-mono-nerd ttf-dejavu
   ufw firejail dnscrypt-proxy apparmor
   nmap whois bind mtr tcpdump wireshark-cli perl-image-exiftool
@@ -125,8 +128,13 @@ LocalFileSigLevel = Optional TrustAll
 Server = file:///opt/dv-os/repo
 PACCONF
 
-# Fail the build on malformed installer Python; mkarchiso does not validate it.
-python3 -m py_compile "$SCRIPT_DIR/bin/dv-install-engine.py" "$SCRIPT_DIR/bin/dv-installer-server.py"
+# Validate all Python entry points before packaging; mkarchiso does not validate them.
+python3 -m py_compile "$SCRIPT_DIR/bin/dv-install-engine.py" "$SCRIPT_DIR/bin/dv-installer-server.py" "$SCRIPT_DIR/bin/dv-settings-server.py" "$SCRIPT_DIR/bin/dv-menu"
+bash -n "$SCRIPT_DIR/configs/openbox/autostart" "$SCRIPT_DIR/bin/dv-settings-gui"
+python3 - "$SCRIPT_DIR/configs/openbox/rc.xml" <<'PY'
+import sys, xml.etree.ElementTree as ET
+ET.parse(sys.argv[1])
+PY
 [[ -s "$SCRIPT_DIR/modules/dv-install/gui/index.html" ]]
 
 # Installer engine/API and browser UI.
@@ -212,14 +220,49 @@ WantedBy=multi-user.target
 SERVICE
 ln -sf /etc/systemd/system/dv-settings.service "$OVERLAY/etc/systemd/system/multi-user.target.wants/dv-settings.service"
 for f in "$SCRIPT_DIR/configs/desktop/"*.desktop; do install -Dm755 "$f" "$OVERLAY/etc/skel/Desktop/$(basename "$f")"; done
+# DV OS launcher identity and localized desktop entry names.
+mkdir -p "$OVERLAY/usr/share/icons/hicolor/scalable/apps"
+cat > "$OVERLAY/usr/share/icons/hicolor/scalable/apps/dv-os.svg" <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<rect x="4" y="4" width="120" height="120" rx="18" fill="#0a0e0a" stroke="#3d4a36" stroke-width="4"/>
+<path d="M22 22H72L52 42H42L62 62H42L22 42Z" fill="#f0b429"/>
+<path d="M22 76H47C70 76 82 87 82 101H22Z" fill="#8fa655"/>
+<text x="88" y="53" font-family="sans-serif" font-size="29" font-weight="700" fill="#d8dccf" text-anchor="middle">DV</text>
+<path d="M88 66H108" stroke="#f0b429" stroke-width="4"/>
+</svg>
+SVG
+cat > "$OVERLAY/usr/share/applications/dv-start.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DV Menu
+Name[fi]=DV-valikko
+Name[uk]=Меню DV
+Exec=/usr/local/bin/dv-menu
+Icon=dv-os
+Terminal=false
+Categories=System;Utility;
+DESK
+cat > "$OVERLAY/usr/share/applications/dv-tools.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Cybersecurity Tools
+Name[fi]=Kyberturvallisuustyökalut
+Name[uk]=Інструменти кібербезпеки
+Exec=/usr/local/bin/dv-menu --tools
+Icon=applications-security
+Terminal=false
+Categories=System;Security;
+DESK
 cat > "$OVERLAY/usr/share/applications/dv-settings.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=DV Settings
+Name[fi]=DV-asetukset
+Name[uk]=Налаштування DV
 Exec=kitty -e /usr/local/bin/dv-settings-gui
 Icon=preferences-system
 Terminal=false
-Categories=System;
+Categories=System;Settings;
 DESK
 cat > "$OVERLAY/usr/share/applications/dv-terminal.desktop" <<'DESK'
 [Desktop Entry]
@@ -333,8 +376,9 @@ UFW
 mkdir -p "$OVERLAY/etc/skel/.config/openbox"
 cat > "$OVERLAY/etc/skel/.bash_profile" <<'BASH'
 [[ -f ~/.bashrc ]] && . ~/.bashrc
+# Start the DV graphical session after tty1 login; no manual startx command.
 if [[ -z "${DISPLAY:-}" && "$(tty 2>/dev/null)" == /dev/tty1 ]]; then
-  exec startx
+  exec /usr/bin/startx
 fi
 BASH
 cat > "$OVERLAY/etc/skel/.xinitrc" <<'XINIT'
