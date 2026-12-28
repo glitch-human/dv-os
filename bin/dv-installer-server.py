@@ -122,7 +122,7 @@ def xkb_options():
             if section=="layout":
                 layouts.append({"value":code,"label":code+" — "+description})
             elif section=="variant":
-                m=re.match(r"^([^:]+):\\s*(.*)$",description)
+                m=re.match(r"^([^:]+):\s*(.*)$",description)
                 if m:
                     layout_names=[x.strip() for x in m.group(1).split(",") if x.strip()]
                     for layout in layout_names:
@@ -186,7 +186,7 @@ def installer_options():
         "timezones":timezones,
         "defaults":{
             "locale":choose_default(locales,current_locale,"en_US.UTF-8"),
-            "keymap":choose_default(keymaps,current_keymap,"us"),
+            "keymap":choose_default(keymaps,current_keymap,next((x["value"] for x in keymaps if x["value"].endswith("/us")),"us")),
             "xkb_layout":choose_default(xkb["layouts"],"us","us"),
             "xkb_variant":"",
             "timezone":choose_default(timezones,current_timezone,"UTC")
