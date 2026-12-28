@@ -28,7 +28,7 @@ LAUNCHERS = {
     'appearance': ['xfce4-appearance-settings'],
     'desktop': ['pcmanfm', '--desktop-pref'],
     'notifications': ['xfce4-notifyd-config'],
-    'preferred': ['exo-preferred-applications'],
+    'preferred': ['xfce4-mime-settings'],
     'panel': ['tint2conf'],
     'window-manager': ['obconf-qt'],
     'display': ['xfce4-display-settings'],
