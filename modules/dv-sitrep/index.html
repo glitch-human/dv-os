@@ -91,6 +91,7 @@ main{flex:1;display:flex;flex-direction:column;min-width:0}
       <div class="sec-title" data-i18n="baseLayer">Base layer</div>
       <div class="field"><select id="layer-select">
         <option value="offline">Offline Atlas</option><option value="dark" data-i18n="layerDark">Dark Tactical</option>
+        <option value="terrain" data-i18n="layerTerrain">Elevation / Topographic</option>
         <option value="sat" data-i18n="layerSat">Satellite</option>
         <option value="osm" data-i18n="layerOsm">OpenStreetMap</option>
       </select></div>
@@ -131,7 +132,7 @@ const I18N = {
     baseLayer:'Base layer', jumpTo:'Jump to', data:'Data', markers:'Markers',
     export:'EXPORT', import:'IMPORT', clearAll:'CLEAR ALL',
     finland:'FINLAND', ukraine:'UKRAINE', russia:'RUSSIA',
-    layerDark:'Dark Tactical', layerSat:'Satellite', layerOsm:'OpenStreetMap',
+    layerDark:'Dark Tactical', layerTerrain:'Elevation / Topographic', layerSat:'Satellite', layerOsm:'OpenStreetMap',
     viewMode:'VIEW MODE', addMode:'ADD MARKER MODE',
     noMarkers:'NO MARKERS', marker:'MARKER', markersPl:'MARKERS',
     rename:'RENAME', del:'DELETE', imported:'Imported', importFailed:'Import failed',
@@ -151,7 +152,7 @@ const I18N = {
     baseLayer:'Taustakartta', jumpTo:'Siirry', data:'Data', markers:'Merkit',
     export:'VIE', import:'Tuo', clearAll:'POISTA KAIKKI',
     finland:'SUOMI', ukraine:'UKRAINA', russia:'VENÄJÄ',
-    layerDark:'Taktinen tumma', layerSat:'Satelliitti', layerOsm:'OpenStreetMap',
+    layerDark:'Taktinen tumma', layerTerrain:'Korkeuskartta / topografinen', layerSat:'Satelliitti', layerOsm:'OpenStreetMap',
     viewMode:'KATSELUTILA', addMode:'LISÄYSTILA',
     noMarkers:'EI MERKKEJÄ', marker:'MERKKI', markersPl:'MERKKIÄ',
     rename:'NIMEÄ', del:'POISTA', imported:'Tuotu', importFailed:'Tuonti epäonnistui',
@@ -171,7 +172,7 @@ const I18N = {
     baseLayer:'Базова карта', jumpTo:'Перейти', data:'Дані', markers:'Маркери',
     export:'ЕКСПОРТ', import:'ІМПОРТ', clearAll:'ОЧИСТИТИ ВСЕ',
     finland:'ФІНЛЯНДІЯ', ukraine:'УКРАЇНА', russia:'РОСІЯ',
-    layerDark:'Тактична темна', layerSat:'Супутник', layerOsm:'OpenStreetMap',
+    layerDark:'Тактична темна', layerTerrain:'Висоти / топографічна карта', layerSat:'Супутник', layerOsm:'OpenStreetMap',
     viewMode:'РЕЖИМ ПЕРЕГЛЯДУ', addMode:'РЕЖИМ ДОДАВАННЯ',
     noMarkers:'НЕМАЄ МАРКЕРІВ', marker:'МАРКЕР', markersPl:'МАРКЕРІВ',
     rename:'ПЕРЕЙМЕНУВАТИ', del:'ВИДАЛИТИ', imported:'Імпортовано', importFailed:'Помилка імпорту',
@@ -210,6 +211,7 @@ const offlineAtlas=L.geoJSON(window.DV_OFFLINE_COUNTRIES||null,{
 const LAYERS={
   offline:offlineAtlas,
   dark:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'}),
+  terrain:L.tileLayer('https://tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'Map data &copy; OpenStreetMap contributors, SRTM | Map style &copy; OpenTopoMap (CC-BY-SA)'}),
   sat:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}),
   osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'})
 };
