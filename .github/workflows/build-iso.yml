@@ -43,12 +43,6 @@ jobs:
             -v "${{ github.workspace }}:/workspace" \
             archlinux:latest bash /workspace/build-installer.sh
 
-        run: |
-          rm -rf out
-          mkdir -p out
-          docker run --privileged --rm \
-            -v "${{ github.workspace }}:/workspace" \
-            archlinux:latest bash /workspace/build-installer.sh
 
       - name: Split ISO into release-safe .aa/.ab/.ac parts
         id: assets
