@@ -200,7 +200,11 @@ cat > "$OVERLAY/usr/share/applications/dv-blackarch-setup.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=Enable BlackArch Repository
+Name[fi]=Ota BlackArch-tietovarasto käyttöön
+Name[uk]=Увімкнути репозиторій BlackArch
 Comment=Configure the official BlackArch package repository (requires internet)
+Comment[fi]=Määritä virallinen BlackArch-ohjelmistolähde (vaatii internetin)
+Comment[uk]=Налаштувати офіційний репозиторій BlackArch (потрібен інтернет)
 Exec=kitty -e sudo /usr/local/bin/dv-blackarch-setup
 Icon=system-software-install
 Terminal=false
@@ -268,6 +272,8 @@ cat > "$OVERLAY/usr/share/applications/dv-terminal.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=Terminal
+Name[fi]=Pääte
+Name[uk]=Термінал
 Exec=kitty
 Icon=utilities-terminal
 Terminal=false
@@ -277,6 +283,8 @@ cat > "$OVERLAY/usr/share/applications/dv-browser.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=Browser
+Name[fi]=Selain
+Name[uk]=Браузер
 Exec=chromium
 Icon=web-browser
 Terminal=false
@@ -286,6 +294,8 @@ cat > "$OVERLAY/usr/share/applications/dv-files.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=Files
+Name[fi]=Tiedostot
+Name[uk]=Файли
 Exec=thunar
 Icon=system-file-manager
 Terminal=false
@@ -295,6 +305,8 @@ cat > "$OVERLAY/usr/share/applications/dv-tactical.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=DV Tactical Map
+Name[fi]=DV:n taktinen kartta
+Name[uk]=Тактична мапа DV
 Exec=chromium --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html
 Icon=applications-internet
 Terminal=false
