@@ -1,353 +1,156 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="dv-settings-token" content="__DV_SETTINGS_TOKEN__">
-<title>DV SETTINGS</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="dv-settings-token" content="__DV_SETTINGS_TOKEN__">
+<title>DV OS // SETTINGS</title>
 <style>
-:root{--bg:#0a0e0a;--bg2:#0d110d;--surface:#12180f;--border:#2a3326;--border-hi:#3d4a36;--text:#d8dccf;--muted:#889078;--dim:#555c48;--accent:#f0b429;--danger:#ff4d5a;--ok:#5a8c6d}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono','Courier New',monospace;font-size:13px;min-height:100vh}
-header{background:var(--surface);border-bottom:2px solid var(--border);padding:12px 20px;position:relative}
-header::after{content:'';position:absolute;bottom:-2px;left:0;width:120px;height:2px;background:var(--accent)}
-h1{color:var(--accent);font-size:1.2rem;letter-spacing:0.1em;text-transform:uppercase}
-h1::before{content:'◤ '}
-.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--bg2)}
-.tab{padding:10px 18px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase}
-.tab:hover{color:var(--text);background:var(--surface)}
-.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
-main{padding:24px;max-width:1200px;margin:0 auto}
-.panel{display:none}
-.panel.active{display:block}
-h2{color:var(--accent);font-size:0.9rem;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:16px;padding-bottom:8px;border-bottom:1px dashed var(--border)}
-.row{display:grid;grid-template-columns:180px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--border)}
-.row label{color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em}
-.row .val{color:var(--text)}
-.badge{display:inline-block;padding:3px 8px;font-size:0.65rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;border:1px solid}
-.badge-ok{color:var(--ok);border-color:var(--ok)}
-.badge-warn{color:var(--accent);border-color:var(--accent)}
-.badge-bad{color:var(--danger);border-color:var(--danger)}
-.btn{background:var(--accent);color:var(--bg);border:none;padding:8px 16px;font-family:inherit;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer}
-.btn:hover{background:#ffc94a}
-.btn-outline{background:transparent;color:var(--muted);border:1px solid var(--border-hi)}
-.btn-outline:hover{border-color:var(--accent);color:var(--accent);background:transparent}
-.btn-danger{background:var(--danger);color:#fff;border:none;padding:8px 16px;font-family:inherit;font-size:0.75rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer}
-.btn-danger:hover{background:#ff3547}
-input[type="text"],input[type="password"],select{width:100%;background:var(--bg2);border:1px solid var(--border-hi);color:var(--text);padding:8px 10px;font-family:inherit;font-size:0.85rem}
-input:focus,select:focus{border-color:var(--accent);outline:none}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.wifi-item{padding:10px;border:1px solid var(--border);margin-bottom:6px;cursor:pointer;display:flex;justify-content:space-between}
-.wifi-item:hover{border-color:var(--accent);background:var(--bg2)}
-.wifi-item.selected{border-color:var(--accent);background:var(--bg2)}
-.user-row{display:grid;grid-template-columns:1fr 1fr auto auto;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);align-items:center}
-#log{background:var(--bg2);border:1px solid var(--border);padding:12px;height:320px;overflow-y:auto;font-size:0.72rem;color:var(--muted);white-space:pre-wrap;word-break:break-all;margin-top:12px;font-family:inherit}
-.status{color:var(--accent);font-size:0.75rem;margin:8px 0;letter-spacing:0.06em;text-transform:uppercase}
-.error{background:rgba(255,77,90,0.1);border:1px solid var(--danger);color:var(--danger);padding:10px;margin:10px 0;font-size:0.8rem}
-.ok{color:var(--ok);font-weight:700}
+:root{color-scheme:dark;--bg:#0a0e0a;--bg2:#0d110d;--surface:#12180f;--surface2:#181f14;--line:#2a3326;--line2:#3d4a36;--text:#d8dccf;--muted:#889078;--accent:#f0b429;--accent2:#8fa655;--danger:#ff4d5a;--ok:#5a8c6d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:13px "JetBrains Mono","DejaVu Sans Mono",monospace}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--line);position:relative}
+header:after{content:"";position:absolute;bottom:-1px;left:0;width:180px;height:2px;background:var(--accent)}
+.brand{display:flex;align-items:center;gap:14px}.brand-mark{font-size:30px;color:var(--accent);font-weight:900}.brand h1{font-size:17px;letter-spacing:.14em;color:var(--accent);margin:0}.brand p{margin:4px 0 0;color:var(--muted);font-size:10px;letter-spacing:.12em}
+.header-meta{font-size:10px;color:var(--muted);text-align:right}
+.layout{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:calc(100vh - 76px)}
+aside{background:var(--bg2);border-right:1px solid var(--line);padding:20px 12px}
+.nav-label{margin:13px 10px 7px;color:var(--muted);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.nav{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid transparent;background:transparent;color:var(--muted);padding:11px 12px;margin:2px 0;font:inherit;cursor:pointer}
+.nav .nicon{width:22px;text-align:center;color:var(--accent2);font-size:16px}
+.nav:hover{background:var(--surface);color:var(--text)}.nav.active{background:var(--surface2);border-color:var(--line2);border-left:3px solid var(--accent);color:var(--accent)}
+main{padding:26px clamp(18px,3vw,42px);max-width:1450px;width:100%;margin:0 auto}
+.page{display:none}.page.active{display:block}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-bottom:22px}
+h2{font-size:17px;letter-spacing:.1em;color:var(--accent);margin:0 0 7px;text-transform:uppercase}
+.sub{color:var(--muted);font-size:11px;line-height:1.6}
+.section-label{font-size:10px;letter-spacing:.16em;color:var(--accent2);margin:25px 0 10px;text-transform:uppercase}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
+.card{min-height:100px;border:1px solid var(--line);background:var(--surface);padding:15px;display:flex;gap:14px;align-items:flex-start;transition:border-color .15s,background .15s}
+.card:hover{border-color:var(--line2);background:var(--surface2)}
+.card-icon{width:36px;height:36px;flex:none;display:grid;place-items:center;background:var(--bg2);border:1px solid var(--line2);color:var(--accent);font-size:18px}
+.card-body{min-width:0;flex:1}.card h3{margin:1px 0 6px;font-size:12px;color:var(--text);letter-spacing:.04em}
+.card p{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+.card button{margin-top:11px;border:1px solid var(--line2);background:transparent;color:var(--accent);padding:6px 10px;font:inherit;font-size:10px;letter-spacing:.08em;cursor:pointer}
+.card button:hover{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.panel{border:1px solid var(--line);background:var(--surface);padding:18px;margin:12px 0}
+.row{display:grid;grid-template-columns:170px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.row label{font-size:10px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}.value{color:var(--text);font-size:11px;overflow-wrap:anywhere}
+button,.btn{cursor:pointer}.btn{border:1px solid var(--accent);background:var(--accent);color:var(--bg);font:inherit;font-weight:700;font-size:10px;letter-spacing:.08em;padding:9px 13px;text-transform:uppercase}
+.btn:hover{filter:brightness(1.1)}.btn.secondary{border-color:var(--line2);background:transparent;color:var(--muted)}.btn.danger{border-color:var(--danger);background:var(--danger);color:white}
+input,select{width:100%;border:1px solid var(--line2);background:var(--bg2);color:var(--text);padding:9px 10px;font:inherit;min-width:0}
+input:focus,select:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;color:var(--muted);font-size:10px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.status{color:var(--accent2);font-size:10px;margin:10px 0;letter-spacing:.06em}
+.error{display:none;border:1px solid var(--danger);background:#241013;color:#ff8790;padding:10px;margin:10px 0;font-size:11px;white-space:pre-wrap}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:6px 0;border:1px solid var(--line);background:var(--bg2)}
+.item:hover{border-color:var(--line2)}.muted{color:var(--muted);font-size:10px}
+#log{height:250px;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--bg2);border:1px solid var(--line);padding:12px;color:var(--muted);font-size:10px}
+#toast{position:fixed;right:22px;bottom:22px;max-width:380px;padding:12px 16px;background:var(--surface2);border:1px solid var(--accent);color:var(--text);display:none;z-index:10;box-shadow:0 8px 30px #0008}
+.tag{display:inline-block;border:1px solid var(--line2);color:var(--accent2);padding:3px 7px;font-size:9px;letter-spacing:.08em}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{display:flex;gap:4px;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}.nav-label{display:none}.nav{white-space:nowrap;width:auto;margin:0}.nav .nicon{width:auto}main{padding:18px}.row{grid-template-columns:1fr}.header-meta{display:none}}
+@media(max-width:560px){header{padding:0 16px}.form-grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<header>
-  <h1>DV SETTINGS</h1>
-</header>
-<div class="tabs">
-  <div class="tab active" data-tab="network">Network</div>
-  <div class="tab" data-tab="accounts">Accounts</div>
-  <div class="tab" data-tab="language">Language</div>
-  <div class="tab" data-tab="system">System</div>
-  <div class="tab" data-tab="security">Security</div>
-  <div class="tab" data-tab="updates">Updates</div>
-</div>
-<main>
-
-<!-- NETWORK -->
-<div class="panel active" id="panel-network">
-  <h2>Network</h2>
-  <div id="net-status" class="status">Loading...</div>
-  <div id="net-error" class="error" style="display:none"></div>
-  <h2 style="margin-top:24px">Wi-Fi Networks</h2>
-  <button class="btn btn-outline" onclick="scanWifi()">Scan Wi-Fi</button>
-  <div id="wifi-list" style="margin-top:12px"></div>
-  <div id="wifi-connect-form" style="display:none; margin-top:16px; padding:16px; border:1px solid var(--accent); background:var(--bg2)">
-    <h2 style="border:none;margin-bottom:8px">Connect to <span id="wifi-ssid-name" style="color:var(--accent)"></span></h2>
-    <label style="color:var(--muted);font-size:0.72rem">Password</label>
-    <input type="password" id="wifi-pass" placeholder="Wi-Fi password">
-    <div style="margin-top:12px">
-      <button class="btn" onclick="connectWifi()">Connect</button>
-      <button class="btn btn-outline" onclick="cancelWifi()">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- ACCOUNTS -->
-<div class="panel" id="panel-accounts">
-  <h2>User Accounts</h2>
-  <button class="btn" onclick="showAddUser()">+ Add User</button>
-  <div id="add-user-form" style="display:none; margin:16px 0; padding:16px; border:1px solid var(--accent); background:var(--bg2)">
-    <h2 style="border:none;margin-bottom:8px">New User</h2>
-    <div class="form-row">
-      <div><label style="color:var(--muted);font-size:0.72rem">Username</label><input type="text" id="new-username" placeholder="username"></div>
-      <div><label style="color:var(--muted);font-size:0.72rem">Password</label><input type="password" id="new-userpass" placeholder="password"></div>
-    </div>
-    <button class="btn" onclick="addUser()">Create</button>
-    <button class="btn btn-outline" onclick="document.getElementById('add-user-form').style.display='none'">Cancel</button>
-  </div>
-  <div id="user-list" style="margin-top:16px"></div>
-</div>
-
-<!-- LANGUAGE -->
-<div class="panel" id="panel-language">
-  <h2>Language &amp; Locale</h2>
-  <div class="row">
-    <label>System Language</label>
-    <select id="lang-select" style="max-width:400px">
-      <option value="en_US.UTF-8">English (US)</option>
-      <option value="fi_FI.UTF-8">Suomi (Finnish)</option>
-      <option value="uk_UA.UTF-8">Українська (Ukrainian)</option>
-    </select>
-    <button class="btn" onclick="setLocale()">Apply</button>
-  </div>
-  <div id="locale-msg" class="status"></div>
-</div>
-
-<!-- SYSTEM -->
-<div class="panel" id="panel-system">
-  <h2>System Information</h2>
-  <div id="sys-info">Loading...</div>
-</div>
-
-<!-- SECURITY -->
-<div class="panel" id="panel-security">
-  <h2>Security Status (DV Guard)</h2>
-  <div class="status">Live checks — every item runs a real command. No fake status.</div>
-  <div id="sec-info">Loading...</div>
-</div>
-
-<!-- UPDATES -->
-<div class="panel" id="panel-updates">
-  <h2>System Updates</h2>
-  <div id="upd-status" class="status">Loading...</div>
-  <button class="btn" onclick="runUpdates()">Check &amp; Install Updates</button>
-  <div id="upd-error" class="error" style="display:none"></div>
-  <div id="log"></div>
-</div>
-
-</main>
+<header><div class="brand"><div class="brand-mark">◤</div><div><h1>DV SETTINGS</h1><p>DESKTOP CONTROL / SYSTEM CONFIGURATION</p></div></div><div class="header-meta">PROJECT DV<br><span class="tag">LOCAL CONTROL PANEL</span></div></header>
+<div class="layout"><aside>
+ <div class="nav-label" data-i18n="nav-main">MAIN</div>
+ <button class="nav active" data-page="overview"><span class="nicon">▦</span><span data-i18n="overview">Overview</span></button>
+ <div class="nav-label" data-i18n="nav-desktop">DESKTOP</div>
+ <button class="nav" data-page="personal"><span class="nicon">◈</span><span data-i18n="personal">Personalization</span></button>
+ <button class="nav" data-page="hardware"><span class="nicon">⌁</span><span data-i18n="hardware">Hardware</span></button>
+ <button class="nav" data-page="window"><span class="nicon">▣</span><span data-i18n="window">Window & Panel</span></button>
+ <div class="nav-label" data-i18n="nav-system">SYSTEM</div>
+ <button class="nav" data-page="network"><span class="nicon">⌘</span><span data-i18n="network">Network</span></button>
+ <button class="nav" data-page="accounts"><span class="nicon">◎</span><span data-i18n="accounts">Accounts</span></button>
+ <button class="nav" data-page="language"><span class="nicon">文</span><span data-i18n="language">Language</span></button>
+ <button class="nav" data-page="system"><span class="nicon">⚙</span><span data-i18n="system">System & Security</span></button>
+</aside><main>
+<section class="page active" id="page-overview">
+ <div class="page-head"><div><h2 data-i18n="overview-title">System overview</h2><div class="sub" data-i18n="overview-sub">Configure the desktop, input devices, windows and system services.</div></div><span class="tag">DV OS / SETTINGS</span></div>
+ <div class="section-label" data-i18n="overview-shortcuts">QUICK ACCESS</div><div class="cards">
+  <article class="card"><div class="card-icon">◈</div><div class="card-body"><h3 data-i18n="appearance">Appearance</h3><p data-i18n="appearance-desc">Themes, icons, fonts and visual style.</p><button data-launch="appearance" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">⌗</div><div class="card-body"><h3 data-i18n="display">Display</h3><p data-i18n="display-desc">Resolution, orientation and monitor layout.</p><button data-launch="display" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">⌁</div><div class="card-body"><h3 data-i18n="mouse">Mouse & Touchpad</h3><p data-i18n="mouse-desc">Pointer speed, tapping, scrolling and buttons.</p><button data-launch="mouse" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">▣</div><div class="card-body"><h3 data-i18n="window-manager">Window manager</h3><p data-i18n="window-desc">Title bars, minimize, maximize, close and focus.</p><button data-launch="window-manager" data-i18n="open">OPEN</button></div></article>
+ </div><div class="section-label" data-i18n="system-state">SYSTEM STATE</div><div class="panel"><div id="overview-state" class="status">Loading system status…</div><div class="muted" data-i18n="overview-foot">Settings are stored locally. Some system-wide changes require administrator authentication or a session restart.</div></div>
+</section>
+<section class="page" id="page-personal">
+ <div class="page-head"><div><h2 data-i18n="personal">Personalization</h2><div class="sub" data-i18n="personal-sub">Control the visual appearance and desktop behaviour.</div></div></div><div class="cards">
+  <article class="card"><div class="card-icon">◈</div><div class="card-body"><h3 data-i18n="appearance">Appearance</h3><p data-i18n="appearance-desc">Themes, icons, fonts and visual style.</p><button data-launch="appearance" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">▤</div><div class="card-body"><h3 data-i18n="desktop">Desktop</h3><p data-i18n="desktop-desc">Wallpaper, desktop icons and icon layout.</p><button data-launch="desktop" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">◉</div><div class="card-body"><h3 data-i18n="notifications">Notifications</h3><p data-i18n="notifications-desc">Notification position, timeout and appearance.</p><button data-launch="notifications" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">★</div><div class="card-body"><h3 data-i18n="preferred">Preferred applications</h3><p data-i18n="preferred-desc">Choose default browser, mail client and terminal.</p><button data-launch="preferred" data-i18n="open">OPEN</button></div></article>
+ </div>
+</section>
+<section class="page" id="page-hardware">
+ <div class="page-head"><div><h2 data-i18n="hardware">Hardware</h2><div class="sub" data-i18n="hardware-sub">Configure monitors, input devices, power and removable media.</div></div></div><div class="cards">
+  <article class="card"><div class="card-icon">▣</div><div class="card-body"><h3 data-i18n="display">Display</h3><p data-i18n="display-desc">Resolution, orientation and monitor layout.</p><button data-launch="display" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">⌨</div><div class="card-body"><h3 data-i18n="keyboard">Keyboard</h3><p data-i18n="keyboard-desc">Keyboard layout, repeat rate and shortcuts.</p><button data-launch="keyboard" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">⌁</div><div class="card-body"><h3 data-i18n="mouse">Mouse & Touchpad</h3><p data-i18n="mouse-desc">Pointer speed, tapping, scrolling and buttons.</p><button data-launch="mouse" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">ϟ</div><div class="card-body"><h3 data-i18n="power">Power management</h3><p data-i18n="power-desc">Battery, lid action, idle and display power.</p><button data-launch="power" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">▱</div><div class="card-body"><h3 data-i18n="removable">Removable media</h3><p data-i18n="removable-desc">Automatic mounting and removable-device actions.</p><button data-launch="removable" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">◎</div><div class="card-body"><h3 data-i18n="accessibility">Accessibility</h3><p data-i18n="accessibility-desc">Keyboard access, visual assistance and accessibility options.</p><button data-launch="accessibility" data-i18n="open">OPEN</button></div></article>
+ </div>
+</section>
+<section class="page" id="page-window">
+ <div class="page-head"><div><h2 data-i18n="window">Window & Panel</h2><div class="sub" data-i18n="window-sub">Configure Openbox, the DV top panel, workspaces and startup tools.</div></div></div><div class="cards">
+  <article class="card"><div class="card-icon">▤</div><div class="card-body"><h3 data-i18n="panel">Top panel</h3><p data-i18n="panel-desc">Panel layout, launchers, task list, CPU/RAM, tray and clock.</p><button data-launch="panel" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">▣</div><div class="card-body"><h3 data-i18n="window-manager">Window manager</h3><p data-i18n="window-desc">Title bars, minimize, maximize, close and focus.</p><button data-launch="window-manager" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">▦</div><div class="card-body"><h3 data-i18n="workspaces">Workspaces</h3><p data-i18n="workspaces-desc">Configure virtual desktops and workspace behaviour.</p><button data-launch="window-manager" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">⌘</div><div class="card-body"><h3 data-i18n="startup">Session & startup</h3><p data-i18n="startup-desc">Configure session startup and background services.</p><button data-launch="startup" data-i18n="open">OPEN</button></div></article>
+  <article class="card"><div class="card-icon">⚙</div><div class="card-body"><h3 data-i18n="all-settings">Full settings manager</h3><p data-i18n="all-settings-desc">Open the complete native settings manager.</p><button data-launch="all-settings" data-i18n="open">OPEN</button></div></article>
+ </div>
+</section>
+<section class="page" id="page-network">
+ <div class="page-head"><div><h2 data-i18n="network">Network</h2><div class="sub" data-i18n="network-sub">Manage wired and wireless connections.</div></div></div>
+ <div class="panel"><div id="net-status" class="status">Loading…</div><div id="net-error" class="error"></div><div class="actions"><button class="btn secondary" id="scan-wifi" data-i18n="scan">SCAN WI-FI</button><button class="btn secondary" data-launch="all-settings" data-i18n="advanced">ADVANCED SETTINGS</button></div><div id="wifi-list"></div><div id="wifi-connect-form" style="display:none;margin-top:15px"><div class="field"><label data-i18n="wifi-password">Wi-Fi password</label><input type="password" id="wifi-pass" autocomplete="off"></div><div class="actions"><button class="btn" id="wifi-connect" data-i18n="connect">CONNECT</button><button class="btn secondary" id="wifi-cancel" data-i18n="cancel">CANCEL</button></div></div></div>
+</section>
+<section class="page" id="page-accounts">
+ <div class="page-head"><div><h2 data-i18n="accounts">Accounts</h2><div class="sub" data-i18n="accounts-sub">Manage local system users.</div></div></div>
+ <div class="panel"><button class="btn" id="add-user-toggle" data-i18n="add-user">ADD USER</button><div id="add-user-form" style="display:none;margin-top:15px"><div class="form-grid"><div class="field"><label data-i18n="username">Username</label><input id="new-username" autocomplete="off"></div><div class="field"><label data-i18n="password">Password</label><input type="password" id="new-userpass" autocomplete="new-password"></div></div><div class="actions"><button class="btn" id="add-user" data-i18n="create">CREATE</button><button class="btn secondary" id="add-user-cancel" data-i18n="cancel">CANCEL</button></div></div><div id="user-list"></div></div>
+</section>
+<section class="page" id="page-language">
+ <div class="page-head"><div><h2 data-i18n="language">Language</h2><div class="sub" data-i18n="language-sub">Choose the language used by the desktop and DV applications.</div></div></div>
+ <div class="panel"><div class="field"><label data-i18n="system-language">System language</label><select id="lang-select"><option value="en_US.UTF-8">English</option><option value="fi_FI.UTF-8">Suomi</option><option value="uk_UA.UTF-8">Українська</option></select></div><div class="actions"><button class="btn" id="apply-language" data-i18n="apply">APPLY</button></div><div id="locale-msg" class="status"></div></div>
+</section>
+<section class="page" id="page-system">
+ <div class="page-head"><div><h2 data-i18n="system">System & Security</h2><div class="sub" data-i18n="system-sub">System information, security posture and software maintenance.</div></div></div>
+ <div class="section-label" data-i18n="system-information">SYSTEM INFORMATION</div><div class="panel" id="sys-info">Loading…</div>
+ <div class="section-label" data-i18n="security">SECURITY STATUS</div><div class="panel" id="sec-info">Loading…</div>
+ <div class="section-label" data-i18n="updates">UPDATES</div><div class="panel"><div id="upd-status" class="status">Loading…</div><button class="btn" id="run-updates" data-i18n="update-button">CHECK & INSTALL UPDATES</button><div id="upd-error" class="error"></div><div id="log"></div></div>
+</section>
+</main></div><div id="toast"></div>
 <script>
-const API = '';
-const $ = id => document.getElementById(id);
-const SETTINGS_TOKEN = document.querySelector('meta[name="dv-settings-token"]').content;
-const nativeFetch = window.fetch.bind(window);
-window.fetch = (url, options = {}) => {
-  options.headers = Object.assign({}, options.headers || {}, {'X-DV-Settings-Token': SETTINGS_TOKEN});
-  return nativeFetch(url, options);
-};
-
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.onclick = () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    $('panel-' + tab.dataset.tab).classList.add('active');
-    loadTab(tab.dataset.tab);
-  };
-});
-
-function loadTab(name) {
-  if (name === 'network') loadNetwork();
-  else if (name === 'accounts') loadAccounts();
-  else if (name === 'language') loadLocale();
-  else if (name === 'system') loadSystem();
-  else if (name === 'security') loadSecurity();
-  else if (name === 'updates') loadUpdates();
-}
-
-// ===== NETWORK =====
-let selectedSsid = null;
-async function loadNetwork() {
-  const r = await fetch('/api/network/status');
-  const d = await r.json();
-  $('net-status').innerHTML =
-    'Ethernet: <span class="' + (d.ethernet && d.ethernet.connected ? 'ok' : '') + '">' + (d.ethernet && d.ethernet.connected ? 'CONNECTED' : 'disconnected') + '</span>' +
-    ' | Wi-Fi: <span class="' + (d.wifi && d.wifi.connected ? 'ok' : '') + '">' + (d.wifi && d.wifi.connected ? 'CONNECTED (' + d.wifi.ssid + ')' : 'disconnected') + '</span>';
-}
-async function scanWifi() {
-  const el = $('wifi-list');
-  el.innerHTML = '<div class="status">Scanning...</div>';
-  try {
-    const r = await fetch('/api/network/wifi/scan');
-    const d = await r.json();
-    if (!d.networks || !d.networks.length) {
-      el.innerHTML = '<div class="status">No networks found. Wi-Fi may be disabled.</div>';
-      return;
-    }
-    el.innerHTML = d.networks.map(n =>
-      '<div class="wifi-item" onclick="pickWifi(\'' + n.ssid.replace(/'/g, "\\'") + '\',' + n.signal + ')">' +
-      '<span>' + n.ssid + '</span><span>' + n.signal + '%</span></div>'
-    ).join('');
-  } catch (e) {
-    el.innerHTML = '<div class="error">Scan failed: ' + e + '</div>';
-  }
-}
-function pickWifi(ssid, signal) {
-  selectedSsid = ssid;
-  $('wifi-ssid-name').textContent = ssid;
-  $('wifi-connect-form').style.display = 'block';
-  $('wifi-pass').focus();
-}
-function cancelWifi() {
-  selectedSsid = null;
-  $('wifi-connect-form').style.display = 'none';
-  $('wifi-pass').value = '';
-}
-async function connectWifi() {
-  if (!selectedSsid) return;
-  const pass = $('wifi-pass').value;
-  const r = await fetch('/api/network/wifi/connect', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ssid: selectedSsid, password: pass})
-  });
-  const d = await r.json();
-  if (d.ok) {
-    $('wifi-connect-form').style.display = 'none';
-    loadNetwork();
-    alert('Connected to ' + selectedSsid);
-  } else {
-    $('net-error').textContent = 'Connect failed: ' + (d.error || 'unknown');
-    $('net-error').style.display = 'block';
-  }
-}
-
-// ===== ACCOUNTS =====
-async function loadAccounts() {
-  const r = await fetch('/api/accounts/list');
-  const d = await r.json();
-  $('user-list').innerHTML = (d.users || []).map(u =>
-    '<div class="user-row">' +
-    '<div><strong>' + u.name + '</strong></div>' +
-    '<div style="color:var(--muted);font-size:0.75rem">' + (u.home || '') + '</div>' +
-    '<button class="btn btn-outline" onclick="changePass(\'' + u.name + '\')">Change Password</button>' +
-    '<button class="btn-danger" onclick="deleteUser(\'' + u.name + '\')">Delete</button>' +
-    '</div>'
-  ).join('') || '<div class="status">No users found</div>';
-}
-function showAddUser() { $('add-user-form').style.display = 'block'; }
-async function addUser() {
-  const n = $('new-username').value.trim();
-  const p = $('new-userpass').value;
-  if (!n || !p) { alert('Username and password required'); return; }
-  const r = await fetch('/api/accounts/add', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({name: n, password: p})
-  });
-  const d = await r.json();
-  if (d.ok) {
-    $('add-user-form').style.display = 'none';
-    $('new-username').value = ''; $('new-userpass').value = '';
-    loadAccounts();
-  } else alert('Failed: ' + (d.error || 'unknown'));
-}
-async function changePass(name) {
-  const p = prompt('New password for ' + name + ':');
-  if (!p) return;
-  const r = await fetch('/api/accounts/passwd', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({name: name, password: p})
-  });
-  const d = await r.json();
-  if (d.ok) alert('Password changed'); else alert('Failed: ' + (d.error || 'unknown'));
-}
-async function deleteUser(name) {
-  if (!confirm('Delete user ' + name + '?')) return;
-  const r = await fetch('/api/accounts/delete', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({name: name})
-  });
-  const d = await r.json();
-  if (d.ok) loadAccounts(); else alert('Failed: ' + (d.error || 'unknown'));
-}
-
-// ===== LANGUAGE =====
-async function loadLocale() {
-  const r = await fetch('/api/locale');
-  const d = await r.json();
-  if (d.lang) $('lang-select').value = d.lang;
-}
-async function setLocale() {
-  const lang = $('lang-select').value;
-  const r = await fetch('/api/locale', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({lang: lang})
-  });
-  const d = await r.json();
-  $('locale-msg').innerHTML = d.ok ? '<span class="ok">Saved. Restart session to apply.</span>' : '<span style="color:var(--danger)">Failed: ' + (d.error || 'unknown') + '</span>';
-}
-
-// ===== SYSTEM =====
-async function loadSystem() {
-  const r = await fetch('/api/system');
-  const d = await r.json();
-  const rows = [
-    ['Hostname', d.hostname],
-    ['Kernel', d.kernel],
-    ['CPU', d.cpu],
-    ['RAM', d.ram],
-    ['Disk', d.disk],
-    ['Uptime', d.uptime],
-    ['OS', d.os]
-  ];
-  $('sys-info').innerHTML = rows.map(([k,v]) =>
-    '<div class="row"><label>' + k + '</label><div class="val">' + (v || '?') + '</div><div></div></div>'
-  ).join('');
-}
-
-// ===== SECURITY =====
-async function loadSecurity() {
-  const r = await fetch('/api/security');
-  const d = await r.json();
-  const items = d.checks || [];
-  $('sec-info').innerHTML = items.map(c =>
-    '<div class="row"><label>' + c.name + '</label><div class="val">' + c.detail + '</div>' +
-    '<span class="badge badge-' + c.status + '">' + c.status.toUpperCase() + '</span></div>'
-  ).join('');
-}
-
-// ===== UPDATES =====
-async function loadUpdates() {
-  const r = await fetch('/api/updates/status');
-  const d = await r.json();
-  $('upd-status').textContent = d.status || 'Ready';
-  if (d.log) $('log').textContent = d.log;
-}
-async function runUpdates() {
-  const r = await fetch('/api/updates/run', {method: 'POST'});
-  if (!r.ok) {
-    $('upd-error').textContent = 'Failed to start';
-    $('upd-error').style.display = 'block';
-    return;
-  }
-  // Poll every 2 sec
-  const timer = setInterval(async () => {
-    const p = await (await fetch('/api/updates/status')).json();
-    $('upd-status').textContent = p.status || '';
-    if (p.log) $('log').textContent = p.log;
-    if (p.done) {
-      clearInterval(timer);
-      $('upd-status').innerHTML = '<span class="ok">Update complete. Reboot recommended.</span>';
-    }
-    if (p.error) {
-      clearInterval(timer);
-      $('upd-error').textContent = 'Error: ' + p.error;
-      $('upd-error').style.display = 'block';
-    }
-  }, 2000);
-}
-
-loadNetwork();
+const TOKEN=document.querySelector('meta[name="dv-settings-token"]').content;
+const $=id=>document.getElementById(id);
+let selectedSsid=null, updateTimer=null, currentLang="en_US.UTF-8";
+const translations={
+"en_US.UTF-8":{"nav-main":"MAIN","nav-desktop":"DESKTOP","nav-system":"SYSTEM","overview":"Overview","personal":"Personalization","hardware":"Hardware","window":"Window & Panel","network":"Network","accounts":"Accounts","language":"Language","system":"System & Security","overview-title":"System overview","overview-sub":"Configure the desktop, input devices, windows and system services.","overview-shortcuts":"QUICK ACCESS","appearance":"Appearance","appearance-desc":"Themes, icons, fonts and visual style.","display":"Display","display-desc":"Resolution, orientation and monitor layout.","mouse":"Mouse & Touchpad","mouse-desc":"Pointer speed, tapping, scrolling and buttons.","window-manager":"Window manager","window-desc":"Title bars, minimize, maximize, close and focus.","system-state":"SYSTEM STATE","overview-foot":"Settings are stored locally. Some system-wide changes require administrator authentication or a session restart.","open":"OPEN","desktop":"Desktop","desktop-desc":"Wallpaper, desktop icons and icon layout.","notifications":"Notifications","notifications-desc":"Notification position, timeout and appearance.","preferred":"Preferred applications","preferred-desc":"Choose default browser, mail client and terminal.","keyboard":"Keyboard","keyboard-desc":"Keyboard layout, repeat rate and shortcuts.","power":"Power management","power-desc":"Battery, lid action, idle and display power.","removable":"Removable media","removable-desc":"Automatic mounting and removable-device actions.","accessibility":"Accessibility","accessibility-desc":"Keyboard access, visual assistance and accessibility options.","panel":"Top panel","panel-desc":"Panel layout, launchers, task list, CPU/RAM, tray and clock.","workspaces":"Workspaces","workspaces-desc":"Configure virtual desktops and workspace behaviour.","startup":"Session & startup","startup-desc":"Configure session startup and background services.","all-settings":"Full settings manager","all-settings-desc":"Open the complete native settings manager.","network-sub":"Manage wired and wireless connections.","scan":"SCAN WI-FI","advanced":"ADVANCED SETTINGS","wifi-password":"Wi-Fi password","connect":"CONNECT","cancel":"CANCEL","accounts-sub":"Manage local system users.","add-user":"ADD USER","username":"Username","password":"Password","create":"CREATE","language-sub":"Choose the language used by the desktop and DV applications.","system-language":"System language","apply":"APPLY","system-sub":"System information, security posture and software maintenance.","system-information":"SYSTEM INFORMATION","security":"SECURITY STATUS","updates":"UPDATES","update-button":"CHECK & INSTALL UPDATES"},
+"fi_FI.UTF-8":{"nav-main":"PÄÄVALIKKO","nav-desktop":"TYÖPÖYTÄ","nav-system":"JÄRJESTELMÄ","overview":"Yleiskatsaus","personal":"Ulkoasu","hardware":"Laitteisto","window":"Ikkunat ja paneeli","network":"Verkko","accounts":"Käyttäjätilit","language":"Kieli","system":"Järjestelmä ja tietoturva","overview-title":"Järjestelmän yleiskatsaus","overview-sub":"Määritä työpöytä, syöttölaitteet, ikkunat ja järjestelmäpalvelut.","overview-shortcuts":"PIKAVALINNAT","appearance":"Ulkoasu","appearance-desc":"Teemat, kuvakkeet, fontit ja visuaalinen tyyli.","display":"Näyttö","display-desc":"Tarkkuus, suunta ja näyttöjen asettelu.","mouse":"Hiiri ja kosketuslevy","mouse-desc":"Osoittimen nopeus, napautus, vieritys ja painikkeet.","window-manager":"Ikkunanhallinta","window-desc":"Otsikkopalkit, pienennys, suurennus, sulkeminen ja kohdistus.","system-state":"JÄRJESTELMÄN TILA","overview-foot":"Asetukset tallennetaan paikallisesti. Osa järjestelmämuutoksista vaatii ylläpitäjän tunnistautumisen tai istunnon uudelleenkäynnistyksen.","open":"AVAA","desktop":"Työpöytä","desktop-desc":"Taustakuva, työpöydän kuvakkeet ja asettelu.","notifications":"Ilmoitukset","notifications-desc":"Ilmoitusten sijainti, aikakatkaisu ja ulkoasu.","preferred":"Oletussovellukset","preferred-desc":"Valitse oletusselain, sähköpostiohjelma ja pääte.","keyboard":"Näppäimistö","keyboard-desc":"Näppäimistöasettelu, toistonopeus ja pikanäppäimet.","power":"Virranhallinta","power-desc":"Akku, kannen toiminta, lepotila ja näyttö.","removable":"Irrotettavat tallennusvälineet","removable-desc":"Automaattinen liittäminen ja laitteiden toiminnot.","accessibility":"Esteettömyys","accessibility-desc":"Näppäimistö, visuaaliset avustukset ja esteettömyysasetukset.","panel":"Yläpalkki","panel-desc":"Asettelu, käynnistimet, tehtävät, CPU/RAM, ilmoitusalue ja kello.","workspaces":"Työtilat","workspaces-desc":"Virtuaalityöpöytien ja niiden toiminnan asetukset.","startup":"Istunto ja käynnistys","startup-desc":"Istunnon käynnistys ja taustapalvelut.","all-settings":"Kaikki asetukset","all-settings-desc":"Avaa natiivi asetusten hallinta.","network-sub":"Hallitse langallisia ja langattomia yhteyksiä.","scan":"ETSI WI-FI-VERKOT","advanced":"LISÄASETUKSET","wifi-password":"Wi-Fi-salasana","connect":"YHDISTÄ","cancel":"PERUUTA","accounts-sub":"Hallitse paikallisia käyttäjätilejä.","add-user":"LISÄÄ KÄYTTÄJÄ","username":"Käyttäjänimi","password":"Salasana","create":"LUO","language-sub":"Valitse työpöydän ja DV-sovellusten kieli.","system-language":"Järjestelmän kieli","apply":"KÄYTÄ","system-sub":"Järjestelmätiedot, tietoturva ja ohjelmistojen ylläpito.","system-information":"JÄRJESTELMÄTIEDOT","security":"TIETOTURVAN TILA","updates":"PÄIVITYKSET","update-button":"TARKISTA JA ASENNA PÄIVITYKSET"},
+"uk_UA.UTF-8":{"nav-main":"ГОЛОВНЕ","nav-desktop":"РОБОЧИЙ СТІЛ","nav-system":"СИСТЕМА","overview":"Огляд","personal":"Персоналізація","hardware":"Обладнання","window":"Вікна й панель","network":"Мережа","accounts":"Облікові записи","language":"Мова","system":"Система й безпека","overview-title":"Огляд системи","overview-sub":"Налаштування робочого столу, пристроїв введення, вікон і системних служб.","overview-shortcuts":"ШВИДКИЙ ДОСТУП","appearance":"Зовнішній вигляд","appearance-desc":"Теми, піктограми, шрифти та візуальний стиль.","display":"Дисплей","display-desc":"Роздільна здатність, орієнтація та монітори.","mouse":"Миша й сенсорна панель","mouse-desc":"Швидкість вказівника, натискання, прокручування та кнопки.","window-manager":"Менеджер вікон","window-desc":"Заголовки, згортання, розгортання, закриття та фокус.","system-state":"СТАН СИСТЕМИ","overview-foot":"Налаштування зберігаються локально. Деякі системні зміни потребують прав адміністратора або перезапуску сеансу.","open":"ВІДКРИТИ","desktop":"Робочий стіл","desktop-desc":"Шпалери, піктограми та їх розташування.","notifications":"Сповіщення","notifications-desc":"Положення, тривалість і вигляд сповіщень.","preferred":"Типові програми","preferred-desc":"Вибір браузера, поштового клієнта й термінала.","keyboard":"Клавіатура","keyboard-desc":"Розкладка, швидкість повтору та комбінації клавіш.","power":"Керування живленням","power-desc":"Акумулятор, дія кришки, бездіяльність і дисплей.","removable":"Знімні носії","removable-desc":"Автоматичне монтування та дії зі знімними пристроями.","accessibility":"Спеціальні можливості","accessibility-desc":"Клавіатура, візуальна допомога та доступність.","panel":"Верхня панель","panel-desc":"Розташування, запуск програм, вікна, CPU/RAM, трей і годинник.","workspaces":"Робочі простори","workspaces-desc":"Налаштування віртуальних робочих столів.","startup":"Сеанс і запуск","startup-desc":"Запуск сеансу й фонові служби.","all-settings":"Усі налаштування","all-settings-desc":"Відкрити повний системний менеджер налаштувань.","network-sub":"Керування дротовими та бездротовими з'єднаннями.","scan":"СКАНУВАТИ WI-FI","advanced":"ДОДАТКОВІ НАЛАШТУВАННЯ","wifi-password":"Пароль Wi-Fi","connect":"ПІДКЛЮЧИТИСЯ","cancel":"СКАСУВАТИ","accounts-sub":"Керування локальними обліковими записами.","add-user":"ДОДАТИ КОРИСТУВАЧА","username":"Ім'я користувача","password":"Пароль","create":"СТВОРИТИ","language-sub":"Виберіть мову робочого столу та програм DV.","system-language":"Мова системи","apply":"ЗАСТОСУВАТИ","system-sub":"Інформація про систему, безпека й обслуговування програм.","system-information":"ВІДОМОСТІ ПРО СИСТЕМУ","security":"СТАН БЕЗПЕКИ","updates":"ОНОВЛЕННЯ","update-button":"ПЕРЕВІРИТИ Й ВСТАНОВИТИ ОНОВЛЕННЯ"}};
+const tr=k=>(translations[currentLang]||translations["en_US.UTF-8"])[k]||translations["en_US.UTF-8"][k]||k;
+function applyLanguage(lang){currentLang=translations[lang]?lang:"en_US.UTF-8";document.documentElement.lang=currentLang.startsWith("fi")?"fi":currentLang.startsWith("uk")?"uk":"en";document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=tr(el.dataset.i18n);});}
+function toast(message){const el=$("toast");el.textContent=message;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",3500);}
+async function api(url,options={}){const headers=Object.assign({},options.headers||{},{"X-DV-Settings-Token":TOKEN});const r=await fetch(url,Object.assign({},options,{headers}));let d={};try{d=await r.json();}catch(e){}if(!r.ok||d.ok===false)throw new Error(d.error||("HTTP "+r.status));return d;}
+function showPage(name){document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id==="page-"+name));document.querySelectorAll(".nav[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));if(name==="network")loadNetwork();if(name==="accounts")loadAccounts();if(name==="language")loadLocale();if(name==="system")loadSystem();}
+document.querySelectorAll(".nav[data-page]").forEach(x=>x.addEventListener("click",()=>showPage(x.dataset.page)));
+document.querySelectorAll("[data-launch]").forEach(x=>x.addEventListener("click",async()=>{try{await api("/api/launch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:x.dataset.launch})});toast(tr("open")+" — "+x.closest(".card").querySelector("h3").textContent);}catch(e){toast(e.message);}}));
+async function loadNetwork(){try{const d=await api("/api/network/status");$("net-status").textContent="Ethernet: "+(d.ethernet&&d.ethernet.connected?"CONNECTED":"disconnected")+"  |  Wi-Fi: "+(d.wifi&&d.wifi.connected?"CONNECTED ("+d.wifi.ssid+")":"disconnected");}catch(e){$("net-status").textContent=e.message;}}
+async function scanWifi(){const list=$("wifi-list");list.textContent="Scanning…";try{const d=await api("/api/network/wifi/scan");list.replaceChildren();if(!d.networks||!d.networks.length){list.textContent="No networks found. Check the Wi-Fi adapter and radio state.";return;}d.networks.forEach(n=>{const el=document.createElement("button");el.className="item";el.type="button";const name=document.createElement("span");name.textContent=n.ssid;const strength=document.createElement("span");strength.className="muted";strength.textContent=n.signal+"%";el.append(name,strength);el.addEventListener("click",()=>{selectedSsid=n.ssid;$("wifi-connect-form").style.display="block";$("wifi-pass").focus();});list.append(el);});}catch(e){list.textContent=e.message;}}
+$("scan-wifi").addEventListener("click",scanWifi);
+$("wifi-cancel").addEventListener("click",()=>{$("wifi-connect-form").style.display="none";$("wifi-pass").value="";selectedSsid=null;});
+$("wifi-connect").addEventListener("click",async()=>{if(!selectedSsid)return;try{await api("/api/network/wifi/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ssid:selectedSsid,password:$("wifi-pass").value})});$("wifi-pass").value="";$("wifi-connect-form").style.display="none";toast("Connected to "+selectedSsid);loadNetwork();}catch(e){$("net-error").textContent=e.message;$("net-error").style.display="block";}});
+function addRow(parent,title,value){const row=document.createElement("div");row.className="row";const a=document.createElement("label");a.textContent=title;const b=document.createElement("div");b.className="value";b.textContent=value||"—";row.append(a,b,document.createElement("span"));parent.append(row);}
+$("add-user-toggle").addEventListener("click",()=>{$("add-user-form").style.display=$("add-user-form").style.display==="none"?"block":"none";});
+$("add-user-cancel").addEventListener("click",()=>{$("add-user-form").style.display="none";});
+async function loadAccounts(){try{const d=await api("/api/accounts/list");const list=$("user-list");list.replaceChildren();(d.users||[]).forEach(u=>{const row=document.createElement("div");row.className="item";const label=document.createElement("span");label.textContent=u.name+"  ·  "+u.home;const actions=document.createElement("span");const change=document.createElement("button");change.className="btn secondary";change.textContent="Change password";change.onclick=async()=>{const p=prompt("New password for "+u.name);if(!p)return;try{await api("/api/accounts/passwd",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:u.name,password:p})});toast("Password changed");}catch(e){toast(e.message);}};const del=document.createElement("button");del.className="btn danger";del.textContent="Delete";del.style.marginLeft="6px";del.onclick=async()=>{if(!confirm("Delete user "+u.name+" and its home directory?"))return;try{await api("/api/accounts/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:u.name})});loadAccounts();}catch(e){toast(e.message);}};actions.append(change,del);row.append(label,actions);list.append(row);});}catch(e){toast(e.message);}}
+$("add-user").addEventListener("click",async()=>{const name=$("new-username").value.trim(),password=$("new-userpass").value;if(!name||!password){toast("Username and password are required");return;}try{await api("/api/accounts/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,password})});$("new-username").value="";$("new-userpass").value="";$("add-user-form").style.display="none";loadAccounts();}catch(e){toast(e.message);}});
+async function loadLocale(){try{const d=await api("/api/locale");if(d.lang){$("lang-select").value=d.lang;applyLanguage(d.lang);}}catch(e){toast(e.message);}}
+$("apply-language").addEventListener("click",async()=>{try{await api("/api/locale",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lang:$("lang-select").value})});applyLanguage($("lang-select").value);$("locale-msg").textContent="Saved. Log out and back in to apply the selected language to the entire desktop.";toast("Language saved. Session restart required.");}catch(e){$("locale-msg").textContent=e.message;}});
+async function loadSystem(){try{const d=await api("/api/system");$("sys-info").replaceChildren();[["Hostname",d.hostname],["Kernel",d.kernel],["CPU",d.cpu],["RAM",d.ram],["Disk",d.disk],["Uptime",d.uptime],["OS",d.os]].forEach(x=>addRow($("sys-info"),x[0],x[1]));$("overview-state").textContent=d.hostname+"  ·  "+d.kernel+"  ·  "+d.ram;}catch(e){$("sys-info").textContent=e.message;$("overview-state").textContent=e.message;}try{const d=await api("/api/security");$("sec-info").replaceChildren();(d.checks||[]).forEach(x=>{const row=document.createElement("div");row.className="row";const a=document.createElement("label");a.textContent=x.name;const b=document.createElement("div");b.className="value";b.textContent=x.detail;const c=document.createElement("span");c.className="tag";c.textContent=x.status.toUpperCase();row.append(a,b,c);$("sec-info").append(row);});}catch(e){$("sec-info").textContent=e.message;}}
+async function loadUpdates(){try{const d=await api("/api/updates/status");$("upd-status").textContent=d.status||"Ready";$("log").textContent=d.log||"";}catch(e){$("upd-status").textContent=e.message;}}
+$("run-updates").addEventListener("click",async()=>{try{await api("/api/updates/run",{method:"POST"});$("upd-status").textContent="Updating…";if(updateTimer)clearInterval(updateTimer);updateTimer=setInterval(loadUpdates,2000);toast("Update started. Keep the system powered on.");}catch(e){$("upd-error").textContent=e.message;$("upd-error").style.display="block";}});
+async function initialise(){try{const d=await api("/api/locale");if(d.lang){$("lang-select").value=d.lang;applyLanguage(d.lang);}const s=await api("/api/system");$("overview-state").textContent=s.hostname+"  ·  "+s.kernel+"  ·  "+s.ram;}catch(e){$("overview-state").textContent=e.message;}}
+initialise();
 </script>
-</body>
-</html>
+</body></html>
