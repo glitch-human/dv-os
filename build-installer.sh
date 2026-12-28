@@ -246,7 +246,11 @@ Restart=on-failure
 WantedBy=multi-user.target
 SERVICE
 ln -sf /etc/systemd/system/dv-settings.service "$OVERLAY/etc/systemd/system/multi-user.target.wants/dv-settings.service"
-for f in "$SCRIPT_DIR/configs/desktop/"*.desktop; do install -Dm755 "$f" "$OVERLAY/etc/skel/Desktop/$(basename "$f")"; done
+# Desktop launchers are data files, not shell scripts. Keep standard mode and
+# mark them trusted for PCManFM after the graphical session starts.
+for f in "$SCRIPT_DIR/configs/desktop/"*.desktop; do
+  install -Dm644 "$f" "$OVERLAY/etc/skel/Desktop/$(basename "$f")"
+done
 # DV OS launcher identity and localized desktop entry names.
 mkdir -p "$OVERLAY/usr/share/icons/hicolor/scalable/apps"
 cat > "$OVERLAY/usr/share/icons/hicolor/scalable/apps/dv-os.svg" <<'SVG'
