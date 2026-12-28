@@ -7,6 +7,14 @@ touch "$LOG"; chmod 600 "$LOG"
 export XDG_CURRENT_DESKTOP="DV"
 export DESKTOP_SESSION="dv-os"
 export XDG_SESSION_DESKTOP="dv-os"
+# Mark the preinstalled desktop shortcuts as trusted launchers on first login.
+if command -v gio >/dev/null 2>&1; then
+  for shortcut in "$HOME"/Desktop/*.desktop; do
+    [[ -f "$shortcut" ]] || continue
+    chmod 0755 "$shortcut"
+    gio set "$shortcut" metadata::trusted true >/dev/null 2>&1 || true
+  done
+fi
 if command -v dbus-update-activation-environment >/dev/null 2>&1; then
   dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP DESKTOP_SESSION >/dev/null 2>&1
 fi
