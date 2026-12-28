@@ -136,7 +136,7 @@ def timezone_options():
     """Enumerate timezone files and aliases from tzdata, excluding metadata/duplicates."""
     root=Path("/usr/share/zoneinfo")
     excluded={"zone.tab","zone1970.tab","iso3166.tab","leap-seconds.list",
-              "leapseconds","tzdata.zi","localtime","posixrules","Factory"}
+              "leapseconds","tzdata.zi","+VERSION","localtime","posixrules","Factory"}
     result=[]
     if root.is_dir():
         for current,dirs,files in os.walk(root,followlinks=False):
