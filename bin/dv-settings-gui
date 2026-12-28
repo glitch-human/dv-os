@@ -1,6 +1,21 @@
 #!/bin/bash
 set -euo pipefail
-# sudo runs in the kitty terminal so only an administrator in wheel can read
-# the per-boot API token. Chromium itself remains the normal logged-in user.
-TOKEN=$(sudo cat /run/dv-settings.token)
+
+# The Settings token is root:wheel protected. When launched from a panel
+# button or Openbox keybind there is no interactive terminal for sudo, so
+# reopen this helper in Kitty. Calls already running inside Kitty continue.
+if [[ ! -t 0 || ! -t 1 ]]; then
+  TERMINAL="$(command -v kitty || command -v xterm || true)"
+  if [[ -z "$TERMINAL" ]]; then
+    notify-send "DV OS" "A terminal is required to authorize Settings access."
+    exit 1
+  fi
+  exec "$TERMINAL" -e "$0" "$@"
+fi
+
+TOKEN="$(sudo cat /run/dv-settings.token)"
+if [[ -z "$TOKEN" ]]; then
+  echo "DV Settings API token is unavailable."
+  exit 1
+fi
 exec chromium --app="http://127.0.0.1:8788/?token=$TOKEN"
