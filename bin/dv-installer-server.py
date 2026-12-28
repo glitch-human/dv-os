@@ -186,7 +186,7 @@ def installer_options():
         "timezones":timezones,
         "defaults":{
             "locale":choose_default(locales,current_locale,"en_US.UTF-8"),
-            "keymap":choose_default(keymaps,current_keymap,next((x["value"] for x in keymaps if x["value"].endswith("/us")),"us")),
+            "keymap":choose_default(keymaps,current_keymap,next((x["value"] for x in keymaps if x["value"].endswith("/qwerty/us")),next((x["value"] for x in keymaps if x["value"].endswith("/us")),"us"))),
             "xkb_layout":choose_default(xkb["layouts"],"us","us"),
             "xkb_variant":"",
             "timezone":choose_default(timezones,current_timezone,"UTC")
