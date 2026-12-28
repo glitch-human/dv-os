@@ -103,6 +103,35 @@ def keymap_options():
     unique={x["value"]:x for x in result}
     return sorted(unique.values(),key=lambda x:x["value"].casefold())
 
+def xkb_options():
+    """Read layouts and per-layout variants from xkeyboard-config's base.lst."""
+    path=Path("/usr/share/X11/xkb/rules/base.lst")
+    layouts=[]
+    variants=[]
+    section=""
+    if path.is_file():
+        for raw in path.read_text(encoding="utf-8",errors="replace").splitlines():
+            line=raw.strip()
+            if not line: continue
+            if line.startswith("!"):
+                section=line[1:].strip().lower()
+                continue
+            fields=line.split(None,1)
+            if len(fields)<2: continue
+            code,description=fields[0],fields[1].strip()
+            if section=="layout":
+                layouts.append({"value":code,"label":code+" — "+description})
+            elif section=="variant":
+                m=re.match(r"^([^:]+):\\s*(.*)$",description)
+                if m:
+                    layout_names=[x.strip() for x in m.group(1).split(",") if x.strip()]
+                    for layout in layout_names:
+                        variants.append({"layout":layout,"value":code,"label":code+" — "+m.group(2)})
+    return {
+        "layouts":sorted({x["value"]:x for x in layouts}.values(),key=lambda x:x["value"].casefold()),
+        "variants":sorted(variants,key=lambda x:(x["layout"].casefold(),x["value"].casefold()))
+    }
+
 def timezone_options():
     """Enumerate timezone files and aliases from tzdata, excluding metadata/duplicates."""
     root=Path("/usr/share/zoneinfo")
@@ -126,6 +155,7 @@ def timezone_options():
 def installer_options():
     locales=locale_options()
     keymaps=keymap_options()
+    xkb=xkb_options()
     timezones=timezone_options()
     def choose_default(candidates,preferred,fallback):
         values={x["value"] if isinstance(x,dict) else x for x in candidates}
@@ -151,10 +181,14 @@ def installer_options():
     return {
         "locales":locales,
         "keymaps":keymaps,
+        "xkb_layouts":xkb["layouts"],
+        "xkb_variants":xkb["variants"],
         "timezones":timezones,
         "defaults":{
             "locale":choose_default(locales,current_locale,"en_US.UTF-8"),
             "keymap":choose_default(keymaps,current_keymap,"us"),
+            "xkb_layout":choose_default(xkb["layouts"],"us","us"),
+            "xkb_variant":"",
             "timezone":choose_default(timezones,current_timezone,"UTC")
         }
     }
@@ -232,8 +266,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif self.path=="/api/options":
             try:
                 options=installer_options()
-                if not options["locales"] or not options["keymaps"] or not options["timezones"]:
-                    raise RuntimeError("Installer option data is incomplete: glibc locales, kbd keymaps and tzdata are required in the ISO")
+                if not options["locales"] or not options["keymaps"] or not options["xkb_layouts"] or not options["timezones"]:
+                    raise RuntimeError("Installer option data is incomplete: glibc locales, kbd keymaps, XKB rules and tzdata are required in the ISO")
                 self.send_json(options)
             except Exception as exc: self.send_json({"error":str(exc)},500)
         elif self.path=="/api/disks":
