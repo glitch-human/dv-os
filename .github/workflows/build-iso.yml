@@ -25,6 +25,91 @@ jobs:
       - name: Checkout triggering commit
         uses: actions/checkout@v4
 
+      - name: Verify checked-out source and installer service
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          grep -qxF 'ExecStart=/usr/bin/python3 -u /usr/local/bin/dv-installer-server.py' configs/systemd/dv-installer.service
+          ! grep -Eq '^ExecStart=/usr/local/bin/dv-installer-server\.py        run: |
+          rm -rf out
+          mkdir -p out
+          docker run --privileged --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            archlinux:latest bash /workspace/build-installer.sh
+
+      - name: Split ISO into release-safe .aa/.ab/.ac parts
+        id: assets
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          ISOS=(out/*.iso)
+          if [ "${#ISOS[@]}" -ne 1 ]; then
+            echo "Expected exactly one ISO, found ${#ISOS[@]}"
+            ls -lah out
+            exit 1
+          fi
+          ISO="${ISOS[0]}"
+          SIZE=$(stat -c%s "$ISO")
+          (cd out && sha256sum "$(basename "$ISO")" > "$(basename "$ISO").sha256")
+          echo "Built $ISO ($SIZE bytes)"
+          if [ "$SIZE" -ge 1900000000 ]; then
+            split -b 1024M "$ISO" "$ISO."
+            rm "$ISO"
+          fi
+          echo "assets<<EOF" >> "$GITHUB_OUTPUT"
+          find out -maxdepth 1 -type f -printf '%f\n' | sort >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          ls -lah out
+
+      - name: Publish installer release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v0.5.3-installer-service-fix"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          mapfile -t FILES < <(find out -maxdepth 1 -type f \( -name '*.iso' -o -name '*.iso.??' -o -name '*.sha256' \) -print | sort)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No ISO assets were produced."
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          # DV OS v0.5.3 — Installer Service Fix
+
+          An x86_64 installer-only image for the BlackArch-based DV OS project.
+
+          ## Installer
+          - Dedicated installer environment with legacy BIOS (Syslinux/isohybrid) and UEFI USB boot paths.
+          - Bundled offline package repository, including the installed-system package archives.
+          - Language, keyboard, timezone, hostname and user-account configuration.
+          - Automatic whole-target-disk installation and a basic manual EFI/root partition workflow.
+          - Optional LUKS2 root encryption.
+          - Hardened Linux kernel, GRUB bootloader and Intel microcode.
+
+          ## Desktop preview
+          - Openbox desktop session starts automatically after console login; no manual `startx` command.
+          - DV top panel with launcher, four workspace selectors, running applications, CPU/RAM, system tray, battery and clock.
+          - Windows/Super-key application menu with search, favourites, recent applications, categories and a live Cybersecurity Tools view based on installed BlackArch package groups.
+          - Xorg libinput and evdev input drivers for pointer and touchpad support.
+          - PROJECT DV Settings dashboard with desktop, display, input, window, panel, power, network, account, language and system controls.
+          - English, Finnish and Ukrainian interface labels for the DV launcher and Settings dashboard.
+
+          ## Release status
+          This is an early desktop and installer preview. The CI build checks the ISO build, embedded package archives, installer scripts and BIOS/UEFI boot structures. It does not prove that every installation path or desktop component works on all hardware; practical installation and hardware testing are still required.
+
+          **Warning:** Installation erases the selected target disk. Back up its contents and carefully verify that the target is the intended USB drive, not the installer stick or an internal drive.
+
+          If the ISO is split into parts, join them in alphabetical order:
+          `copy /b <ISO-name>.aa+<ISO-name>.ab+<ISO-name>.ac <ISO-name>` on Windows, or `cat <ISO-name>.aa <ISO-name>.ab <ISO-name>.ac > <ISO-name>` on Linux. Then verify the reconstructed ISO with `sha256sum -c <ISO-name>.sha256`. Flash only the reconstructed `.iso`.
+          NOTES
+          gh release create "$TAG" "${FILES[@]}" --target "$GITHUB_SHA" \
+            --title "DV OS v0.5.3 — Installer Service Fix" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
+ configs/systemd/dv-installer.service
+          python3 -m py_compile bin/dv-installer-server.py bin/dv-install-engine.py
+          echo "Building commit: $(git rev-parse HEAD)"
+          echo "Installer API service definition validated."
+
       - name: Build installer-only ISO
         run: |
           rm -rf out
