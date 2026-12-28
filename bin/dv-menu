@@ -16,7 +16,7 @@ TEXT={
 T=TEXT[LANG]
 def choose(prompt,options):
     if not ROFI or not options:return None
-    p=subprocess.run([ROFI,"-dmenu","-i","-no-custom","-p",prompt,"-theme",THEME],input="\\n".join(options)+"\\n",text=True,capture_output=True)
+    p=subprocess.run([ROFI,"-dmenu","-i","-no-custom","-p",prompt,"-theme",THEME],input=chr(10).join(options)+chr(10),text=True,capture_output=True)
     return p.stdout.strip() if p.returncode==0 and p.stdout.strip() else None
 def desktop_apps():
     files=[];seen=set()
@@ -41,7 +41,7 @@ def record(app):
     try:items=[x.strip() for x in RECENT.read_text().splitlines() if x.strip()]
     except OSError:items=[]
     items=[app["id"]]+[x for x in items if x!=app["id"]]
-    RECENT.write_text("\\n".join(items[:20])+"\\n",encoding="utf-8")
+    RECENT.write_text(chr(10).join(items[:20])+chr(10),encoding="utf-8")
 def launch(app):
     try:
         args=shlex.split(app["exec"]);clean=[]
