@@ -1,53 +1,46 @@
-# DV OS tint2 — TOP bar that reserves space (apps stay below)
-
+# DV OS — full-width top panel. Struts reserve its height so maximized windows start below it.
 rounded = 0
 border_width = 1
 border_sides = B
-background_color = #0a0e0a 97
+background_color = #0a0e0a 98
 border_color = #2a3326 100
 
+# Launcher, running apps, CPU/RAM, system tray, battery and clock.
+panel_items = L T E S B C
 panel_position = top center horizontal
-panel_size = 100% 32
-panel_monitor = all
-panel_padding = 4 2 4 2
+panel_size = 100% 36
+panel_monitor = primary
+panel_padding = 6 2 6 2
 panel_margin = 0 0
 panel_background_id = 1
-wm_menu = 0
-panel_dock = 1
-panel_pivot_struts = 1
+panel_dock = 0
+strut_policy = follow_size
+panel_pivot_struts = 0
 panel_layer = top
+wm_menu = 0
 
 taskbar_mode = single_desktop
-taskbar_padding = 2 0 2 0
+taskbar_padding = 4 0 4 0
 taskbar_background_id = 0
 taskbar_active_background_id = 0
 task_icon = 1
 task_text = 1
-task_maximum_size = 190 28
-task_centered = 1
-task_padding = 6 2
+task_maximum_size = 190 30
+task_centered = 0
+task_padding = 7 2
 task_font = JetBrains Mono 9
-task_font_color = #d8dccf 100
+task_font_color = #889078 100
 task_active_font_color = #f0b429 100
 task_background_id = 0
 task_active_background_id = 0
 task_icon_asb = 100 0 0
 task_active_icon_asb = 100 0 0
+task_tooltip = 1
 
-systray_padding = 4 2 4 2
-systray_background_id = 0
-systray_sort = ascending
-systray_icon_size = 16
-systray_icon_asb = 100 0 0
-
-time1_format = %H:%M
-time1_font = JetBrains Mono 10
-time1_font_color = #f0b429 100
-time1_padding = 8 2
-
-launcher_padding = 4 2 4 2
+launcher_padding = 5 2 7 2
 launcher_background_id = 0
-launcher_icon_size = 18
+launcher_icon_size = 22
+launcher_icon_theme = hicolor
 launcher_item_app = /usr/share/applications/dv-start.desktop
 launcher_item_app = /usr/share/applications/dv-settings.desktop
 launcher_item_app = /usr/share/applications/dv-terminal.desktop
@@ -55,16 +48,38 @@ launcher_item_app = /usr/share/applications/dv-browser.desktop
 launcher_item_app = /usr/share/applications/dv-files.desktop
 launcher_item_app = /usr/share/applications/dv-tactical.desktop
 
-mouse_middle = close
-mouse_right = close
-mouse_scroll_up = toggle
-mouse_scroll_down = iconify
-
 execp = new
 execp_command = /usr/local/bin/dv-sysinfo
-execp_interval = 3
+execp_interval = 2
 execp_has_icon = 0
 execp_cache_icon = 0
 execp_font = JetBrains Mono 9
 execp_font_color = #f0b429 100
-execp_padding = 4 0
+execp_padding = 10 1
+execp_background_id = 0
+
+systray_padding = 5 2 5 2
+systray_background_id = 0
+systray_sort = ascending
+systray_icon_size = 18
+systray_icon_asb = 100 0 0
+
+battery_hide = never
+battery_low_status = 15
+battery_low_cmd = notify-send "DV OS" "Battery level is low"
+battery_font_color = #d8dccf 100
+bat1_font = JetBrains Mono 9
+bat2_font = JetBrains Mono 8
+bat1_format = %p
+bat2_format = %t
+battery_padding = 7 2
+battery_background_id = 0
+battery_tooltip_enabled = 1
+battery_rclick_command = xfce4-power-manager-settings
+
+time1_format = %H:%M
+time1_font = JetBrains Mono 10
+time1_font_color = #f0b429 100
+time1_padding = 9 2
+clock_tooltip = %A %d %B %Y
+clock_lclick_command = /usr/local/bin/dv-settings-gui
