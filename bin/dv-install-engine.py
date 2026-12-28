@@ -9,7 +9,7 @@ PACKAGES = [
     "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr",
     "networkmanager", "sudo", "openssh", "git", "python", "curl", "intel-ucode",
     "xorg-server", "xorg-xinit", "xorg-xauth", "xorg-xhost", "xorg-xrandr",
-    "xorg-xinput", "xf86-input-libinput", "openbox", "obconf-qt", "tint2", "rofi",
+    "xorg-xinput", "xf86-input-libinput", "xf86-input-evdev", "openbox", "obconf-qt", "tint2", "wmctrl", "rofi",
     "kitty", "chromium", "thunar", "thunar-volman", "pcmanfm", "dbus", "mesa",
     "xfce4-settings", "xfconf", "xfce4-session", "exo", "xfce4-power-manager",
     "xfce4-notifyd", "network-manager-applet", "pasystray", "lxappearance",
