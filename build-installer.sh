@@ -437,24 +437,10 @@ cat > "$ROOT/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'GETTY'
 ExecStart=
 ExecStart=-/sbin/agetty --autologin root --noclear %I $TERM
 GETTY
-cat > "$ROOT/etc/systemd/system/dv-installer.service" <<'SERVICE'
-[Unit]
-Description=DV OS Installer API
-After=local-fs.target
-Wants=local-fs.target
-StartLimitIntervalSec=0
-[Service]
-Type=simple
-WorkingDirectory=/opt/dv-installer
-ExecStart=/usr/bin/python3 /usr/local/bin/dv-installer-server.py
-Restart=on-failure
-RestartSec=2
-Environment=PYTHONUNBUFFERED=1
-StandardOutput=journal
-StandardError=journal
-[Install]
-WantedBy=multi-user.target
-SERVICE
+# Install the source-controlled API unit; never execute the Python file directly.
+install -Dm644 "$SCRIPT_DIR/configs/systemd/dv-installer.service" "$ROOT/etc/systemd/system/dv-installer.service"
+grep -qxF 'ExecStart=/usr/bin/python3 -u /usr/local/bin/dv-installer-server.py' "$ROOT/etc/systemd/system/dv-installer.service"
+grep -qxF 'ExecStartPre=/usr/bin/test -r /opt/dv-installer/index.html' "$ROOT/etc/systemd/system/dv-installer.service"
 ln -sf /etc/systemd/system/dv-installer.service "$ROOT/etc/systemd/system/multi-user.target.wants/dv-installer.service"
 ln -sf /usr/lib/systemd/system/NetworkManager.service "$ROOT/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 mkarchiso -v -w "$WORK/archiso-work" -o "$OUT" "$PROFILE"
