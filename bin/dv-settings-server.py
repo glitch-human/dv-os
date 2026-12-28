@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """DV Settings Server — API on 127.0.0.1:8788"""
-import http.server, socketserver, json, subprocess, os, threading, time, pwd, secrets, grp
+import http.server, socketserver, json, subprocess, os, threading, time, pwd, secrets, grp, shutil
 from urllib.parse import urlsplit, parse_qs
 
 PORT = 8788
@@ -22,6 +22,70 @@ def load_token():
 
 TOKEN = load_token()
 state = {'running': False, 'done': False, 'error': None, 'status': '', 'log': ''}
+
+# Fixed command allow-list. The browser cannot supply arbitrary commands.
+LAUNCHERS = {
+    'appearance': ['xfce4-appearance-settings'],
+    'desktop': ['pcmanfm', '--desktop-pref'],
+    'notifications': ['xfce4-notifyd-config'],
+    'preferred': ['exo-preferred-applications'],
+    'panel': ['tint2conf'],
+    'window-manager': ['obconf-qt'],
+    'display': ['xfce4-display-settings'],
+    'keyboard': ['xfce4-keyboard-settings'],
+    'mouse': ['xfce4-mouse-settings'],
+    'power': ['xfce4-power-manager-settings'],
+    'removable': ['thunar-volman-settings'],
+    'accessibility': ['xfce4-accessibility-settings'],
+    'startup': ['xfce4-session-settings'],
+    'all-settings': ['xfce4-settings-manager'],
+}
+
+def desktop_session():
+    """Find the logged-in Openbox session and its X/DBus environment."""
+    for pid in os.listdir('/proc'):
+        if not pid.isdigit():
+            continue
+        proc = '/proc/' + pid
+        try:
+            if open(proc + '/comm', encoding='utf-8').read().strip() != 'openbox':
+                continue
+            status = open(proc + '/status', encoding='utf-8').read()
+            uid_line = next((line for line in status.splitlines() if line.startswith('Uid:')), '')
+            uid = int(uid_line.split()[1])
+            account = pwd.getpwuid(uid)
+            env = {}
+            for entry in open(proc + '/environ', 'rb').read().split(b'\\0'):
+                if b'=' in entry:
+                    key, value = entry.split(b'=', 1)
+                    env[key.decode(errors='ignore')] = value.decode(errors='ignore')
+            env.update({'HOME': account.pw_dir, 'USER': account.pw_name,
+                        'LOGNAME': account.pw_name, 'PATH': '/usr/local/bin:/usr/bin:/bin',
+                        'XDG_RUNTIME_DIR': '/run/user/' + str(uid)})
+            env.setdefault('DISPLAY', ':0')
+            auth = env.get('XAUTHORITY') or os.path.join(account.pw_dir, '.Xauthority')
+            if os.path.isfile(auth):
+                env['XAUTHORITY'] = auth
+            env.setdefault('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/' + str(uid) + '/bus')
+            return account, env
+        except (OSError, ValueError, KeyError, IndexError):
+            continue
+    raise RuntimeError('No active DV desktop session was found. Log in to the desktop first.')
+
+def launch_desktop_app(app_id):
+    command = LAUNCHERS.get(app_id)
+    if not command:
+        return {'ok': False, 'error': 'Unknown settings tool'}
+    executable = shutil.which(command[0])
+    if not executable:
+        return {'ok': False, 'error': command[0] + ' is not installed'}
+    account, env = desktop_session()
+    groups = os.getgrouplist(account.pw_name, account.pw_gid)
+    subprocess.Popen([executable] + command[1:], env=env, cwd=account.pw_dir,
+                     user=account.pw_uid, group=account.pw_gid, extra_groups=groups,
+                     start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {'ok': True, 'launched': app_id}
 
 def run(cmd, timeout=30, check=False):
     try:
@@ -112,10 +176,39 @@ def locale_get():
     return {'lang': 'en_US.UTF-8'}
 
 def locale_set(lang):
-    if not lang: return {'ok': False, 'error': 'no lang'}
+    allowed = ('en_US.UTF-8', 'fi_FI.UTF-8', 'uk_UA.UTF-8')
+    if lang not in allowed:
+        return {'ok': False, 'error': 'unsupported language'}
+    allowed_entries = set(x + ' UTF-8' for x in allowed)
     try:
-        with open('/etc/locale.conf', 'w') as f: f.write(f'LANG={lang}\n')
-        return {'ok': True}
+        path = '/etc/locale.gen'
+        try:
+            lines = open(path, encoding='utf-8').read().splitlines()
+        except FileNotFoundError:
+            lines = []
+        wanted = lang + ' UTF-8'
+        output = []
+        found = False
+        for line in lines:
+            entry = line.lstrip('# ').strip()
+            if entry in allowed_entries:
+                if entry == wanted:
+                    output.append(wanted)
+                    found = True
+                else:
+                    output.append('#' + entry)
+            else:
+                output.append(line)
+        if not found:
+            output.append(wanted)
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('\\n'.join(output) + '\\n')
+        result = subprocess.run(['locale-gen'], capture_output=True, text=True, timeout=120)
+        if result.returncode != 0:
+            return {'ok': False, 'error': (result.stderr or result.stdout or 'locale-gen failed').strip()}
+        with open('/etc/locale.conf', 'w', encoding='utf-8') as f:
+            f.write('LANG=' + lang + '\\n')
+        return {'ok': True, 'restart_required': True}
     except Exception as e:
         return {'ok': False, 'error': str(e)}
 
@@ -238,6 +331,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif self.path == '/api/accounts/delete': self.j( accounts_delete(d.get('name')) )
             elif self.path == '/api/locale': self.j( locale_set(d.get('lang')) )
             elif self.path == '/api/updates/run': self.j( updates_run() )
+            elif self.path == '/api/launch': self.j( launch_desktop_app(d.get('id')) )
             else: self.send_response(404); self.end_headers()
         except Exception as e:
             self.j({'ok': False, 'error': str(e)}, 500)
