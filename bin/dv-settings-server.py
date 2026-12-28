@@ -55,7 +55,7 @@ def desktop_session():
             uid = int(uid_line.split()[1])
             account = pwd.getpwuid(uid)
             env = {}
-            for entry in open(proc + '/environ', 'rb').read().split(b'\\0'):
+            for entry in open(proc + '/environ', 'rb').read().split(bytes([0])):
                 if b'=' in entry:
                     key, value = entry.split(b'=', 1)
                     env[key.decode(errors='ignore')] = value.decode(errors='ignore')
@@ -202,12 +202,12 @@ def locale_set(lang):
         if not found:
             output.append(wanted)
         with open(path, 'w', encoding='utf-8') as f:
-            f.write('\\n'.join(output) + '\\n')
+            f.write(chr(10).join(output) + chr(10))
         result = subprocess.run(['locale-gen'], capture_output=True, text=True, timeout=120)
         if result.returncode != 0:
             return {'ok': False, 'error': (result.stderr or result.stdout or 'locale-gen failed').strip()}
         with open('/etc/locale.conf', 'w', encoding='utf-8') as f:
-            f.write('LANG=' + lang + '\\n')
+            f.write('LANG=' + lang + chr(10))
         return {'ok': True, 'restart_required': True}
     except Exception as e:
         return {'ok': False, 'error': str(e)}
