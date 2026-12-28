@@ -21,13 +21,13 @@
     <context name="TLCorner"><mousebind button="Left" action="Drag"><action name="Resize"><edge>topleft</edge></action></mousebind></context>
     <context name="BLCorner"><mousebind button="Left" action="Drag"><action name="Resize"><edge>bottomleft</edge></action></mousebind></context>
     <context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
-    <context name="Close"><mousebind button="Left" action="Press"><action name="Close"/></mousebind></context>
-    <context name="Maximize"><mousebind button="Left" action="Press"><action name="ToggleMaximize"/></mousebind><mousebind button="Middle" action="Press"><action name="ToggleMaximizeFull"/></mousebind></context>
-    <context name="Iconify"><mousebind button="Left" action="Press"><action name="Iconify"/></mousebind></context>
+    <context name="Close"><mousebind button="Left" action="Click"><action name="Close"/></mousebind></context>
+    <context name="Maximize"><mousebind button="Left" action="Click"><action name="ToggleMaximize"/></mousebind><mousebind button="Middle" action="Click"><action name="ToggleMaximizeFull"/></mousebind></context>
+    <context name="Iconify"><mousebind button="Left" action="Click"><action name="Iconify"/></mousebind></context>
   </mouse>
   <keyboard>
     <chainQuitKey>C-g</chainQuitKey>
-    <keybind key="Super_L"><action name="Execute"><command>/usr/local/bin/dv-menu</command></action></keybind>
+    <keybind key="Super_L"><action name="Execute"><command>/usr/bin/python3 /usr/local/bin/dv-menu</command></action></keybind>
     <keybind key="W-space"><action name="Execute"><command>/usr/local/bin/dv-menu</command></action></keybind>
     <keybind key="W-Return"><action name="Execute"><command>kitty</command></action></keybind>
     <keybind key="W-m"><action name="Execute"><command>chromium --no-sandbox --allow-file-access-from-files --app=file:///opt/dv-sitrep/index.html</command></action></keybind>
