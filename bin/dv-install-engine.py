@@ -9,7 +9,7 @@ PACKAGES = [
     "base", "linux-hardened", "linux-firmware", "grub", "efibootmgr", "kbd", "tzdata",
     "networkmanager", "wpa_supplicant", "sudo", "openssh", "git", "python", "curl", "intel-ucode",
     "xorg-server", "xorg-xinit", "xorg-xauth", "xorg-xhost", "xorg-xrandr",
-    "xorg-xinput", "xf86-input-libinput", "xf86-input-evdev", "openbox", "obconf-qt", "tint2", "wmctrl", "rofi",
+    "xorg-xinput", "xf86-input-libinput", "xf86-input-evdev", "xkeyboard-config", "openbox", "obconf-qt", "tint2", "wmctrl", "rofi",
     "kitty", "chromium", "thunar", "thunar-volman", "pcmanfm", "dbus", "mesa",
     "xfce4-settings", "xfconf", "xfce4-session", "exo", "xfce4-power-manager",
     "xfce4-notifyd", "network-manager-applet", "pasystray", "lxappearance",
@@ -118,6 +118,31 @@ def supported_keymaps():
                         result.add(os.path.relpath(full,root)[:-len(suffix)])
     return result
 
+def supported_xkb():
+    path="/usr/share/X11/xkb/rules/base.lst"
+    layouts=set()
+    variants=set()
+    section=""
+    if os.path.isfile(path):
+        with open(path,encoding="utf-8",errors="replace") as source:
+            for raw in source:
+                line=raw.strip()
+                if not line: continue
+                if line.startswith("!"):
+                    section=line[1:].strip().lower()
+                    continue
+                fields=line.split(None,1)
+                if len(fields)<2: continue
+                code,description=fields[0],fields[1].strip()
+                if section=="layout":
+                    layouts.add(code)
+                elif section=="variant":
+                    match=re.match(r"^([^:]+):\\s*(.*)$",description)
+                    if match:
+                        for layout in match.group(1).split(","):
+                            variants.add((layout.strip(),code))
+    return layouts,variants
+
 def supported_timezones():
     root="/usr/share/zoneinfo"
     excluded={"zone.tab","zone1970.tab","iso3166.tab","leap-seconds.list",
@@ -184,7 +209,14 @@ def install(cfg):
         raise ValueError("The selected locale is not supported by this ISO's glibc data")
     keymap = cfg.get("keymap")
     if not isinstance(keymap,str) or keymap not in supported_keymaps():
-        raise ValueError("The selected keyboard map is not included in this ISO")
+        raise ValueError("The selected console keyboard map is not included in this ISO")
+    xkb_layout = cfg.get("xkb_layout")
+    xkb_variant = cfg.get("xkb_variant","")
+    available_layouts,available_variants=supported_xkb()
+    if not isinstance(xkb_layout,str) or xkb_layout not in available_layouts:
+        raise ValueError("The selected graphical keyboard layout is not included in this ISO")
+    if not isinstance(xkb_variant,str) or (xkb_variant and (xkb_layout,xkb_variant) not in available_variants):
+        raise ValueError("The selected graphical keyboard variant is not available for this layout")
     timezone = cfg.get("timezone")
     if not isinstance(timezone,str) or timezone not in supported_timezones():
         raise ValueError("The selected timezone is not included in this ISO's tzdata")
@@ -288,6 +320,20 @@ def install(cfg):
         f.write("\n".join(locale_lines)+"\n")
     with open(MOUNT+"/etc/locale.conf","w",encoding="utf-8") as f: f.write("LANG="+locale+"\n")
     with open(MOUNT+"/etc/vconsole.conf","w",encoding="utf-8") as f: f.write("KEYMAP="+keymap+"\n")
+    xorg_dir=MOUNT+"/etc/X11/xorg.conf.d"
+    os.makedirs(xorg_dir,exist_ok=True)
+    keyboard_config=[
+        'Section "InputClass"',
+        '    Identifier "DV OS keyboard layout"',
+        '    MatchIsKeyboard "on"',
+        '    Option "XkbModel" "pc105"',
+        '    Option "XkbLayout" "'+xkb_layout+'"',
+    ]
+    if xkb_variant:
+        keyboard_config.append('    Option "XkbVariant" "'+xkb_variant+'"')
+    keyboard_config.extend(['EndSection',''])
+    with open(xorg_dir+"/00-keyboard.conf","w",encoding="utf-8") as f:
+        f.write("\\n".join(keyboard_config))
     zoneinfo=MOUNT+"/usr/share/zoneinfo/"+timezone
     if not os.path.isfile(zoneinfo): raise ValueError("Timezone database entry is unavailable")
     if os.path.lexists(MOUNT+"/etc/localtime"): os.unlink(MOUNT+"/etc/localtime")
