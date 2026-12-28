@@ -333,7 +333,7 @@ def install(cfg):
         keyboard_config.append('    Option "XkbVariant" "'+xkb_variant+'"')
     keyboard_config.extend(['EndSection',''])
     with open(xorg_dir+"/00-keyboard.conf","w",encoding="utf-8") as f:
-        f.write("\\n".join(keyboard_config))
+        f.write("\n".join(keyboard_config))
     zoneinfo=MOUNT+"/usr/share/zoneinfo/"+timezone
     if not os.path.isfile(zoneinfo): raise ValueError("Timezone database entry is unavailable")
     if os.path.lexists(MOUNT+"/etc/localtime"): os.unlink(MOUNT+"/etc/localtime")
