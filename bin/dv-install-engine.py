@@ -137,7 +137,7 @@ def supported_xkb():
                 if section=="layout":
                     layouts.add(code)
                 elif section=="variant":
-                    match=re.match(r"^([^:]+):\\s*(.*)$",description)
+                    match=re.match(r"^([^:]+):\s*(.*)$",description)
                     if match:
                         for layout in match.group(1).split(","):
                             variants.add((layout.strip(),code))
