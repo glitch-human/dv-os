@@ -1,2 +1,122 @@
-#!/bin/sh
-exec rofi -show drun -show-icons -theme "$HOME/.config/rofi/dv.rasi"
+#!/usr/bin/env python3
+"""PROJECT DV application launcher with favourites, history and live BlackArch groups."""
+import configparser, os, re, shlex, shutil, subprocess, sys
+from pathlib import Path
+ROFI=shutil.which("rofi")
+THEME=str(Path.home()/".config/rofi/dv.rasi")
+CACHE=Path.home()/".cache/dv-os"
+RECENT=CACHE/"recent-apps"
+FAVOURITES=["dv-tactical.desktop","dv-browser.desktop","dv-terminal.desktop","dv-files.desktop","dv-settings.desktop","dv-tools.desktop"]
+raw_lang=(os.environ.get("LANG") or "en_US").lower()
+LANG="fi" if raw_lang.startswith("fi") else "uk" if raw_lang.startswith("uk") else "en"
+TEXT={
+"en":{"menu":"DV MENU","search":"Search applications","favs":"Favourites","recent":"Recent applications","cats":"Application categories","tools":"Cybersecurity Tools","settings":"DV Settings","empty":"No applications found","no_recent":"No recent applications yet","no_tools":"No installed BlackArch tool groups found","no_bins":"No executable was found for this package"},
+"fi":{"menu":"DV-VALIKKO","search":"Hae sovelluksia","favs":"Suosikit","recent":"Viimeksi käytetyt","cats":"Sovellusluokat","tools":"Kyberturvallisuustyökalut","settings":"DV-asetukset","empty":"Sovelluksia ei löytynyt","no_recent":"Ei vielä viimeksi käytettyjä sovelluksia","no_tools":"Asennettuja BlackArch-työkaluryhmiä ei löytynyt","no_bins":"Paketista ei löytynyt suoritettavaa ohjelmaa"},
+"uk":{"menu":"МЕНЮ DV","search":"Пошук програм","favs":"Обране","recent":"Нещодавні програми","cats":"Категорії програм","tools":"Інструменти кібербезпеки","settings":"Налаштування DV","empty":"Програм не знайдено","no_recent":"Нещодавно запущених програм немає","no_tools":"Не знайдено встановлених груп інструментів BlackArch","no_bins":"Для цього пакета не знайдено виконуваного файла"}}
+T=TEXT[LANG]
+def choose(prompt,options):
+    if not ROFI or not options:return None
+    p=subprocess.run([ROFI,"-dmenu","-i","-no-custom","-p",prompt,"-theme",THEME],input="\\n".join(options)+"\\n",text=True,capture_output=True)
+    return p.stdout.strip() if p.returncode==0 and p.stdout.strip() else None
+def desktop_apps():
+    files=[];seen=set()
+    for folder in (Path("/usr/share/applications"),Path.home()/".local/share/applications"):
+        if not folder.is_dir():continue
+        for path in folder.glob("*.desktop"):
+            if path.name in seen:continue
+            seen.add(path.name)
+            cfg=configparser.ConfigParser(interpolation=None,strict=False);cfg.optionxform=str
+            try:cfg.read(path,encoding="utf-8");e=cfg["Desktop Entry"]
+            except Exception:continue
+            if e.get("Type","Application")!="Application" or e.get("NoDisplay","false").lower()=="true" or e.get("Hidden","false").lower()=="true":continue
+            name=e.get("Name",path.stem)
+            localized=e.get("Name[fi]" if LANG=="fi" else "Name[uk]" if LANG=="uk" else "Name",name)
+            command=e.get("Exec","").strip()
+            if not command:continue
+            cats=[x for x in e.get("Categories","").split(";") if x]
+            files.append({"id":path.name,"path":str(path),"name":localized,"label":localized+(("  ·  "+cats[0]) if cats else ""),"exec":command,"terminal":e.get("Terminal","false").lower()=="true","categories":cats})
+    return sorted(files,key=lambda x:x["name"].casefold())
+def record(app):
+    CACHE.mkdir(parents=True,exist_ok=True)
+    try:items=[x.strip() for x in RECENT.read_text().splitlines() if x.strip()]
+    except OSError:items=[]
+    items=[app["id"]]+[x for x in items if x!=app["id"]]
+    RECENT.write_text("\\n".join(items[:20])+"\\n",encoding="utf-8")
+def launch(app):
+    try:
+        args=shlex.split(app["exec"]);clean=[]
+        for arg in args:
+            if re.fullmatch(r"%[fFuUick]",arg):continue
+            arg=arg.replace("%c",app["name"]).replace("%k",app["path"])
+            arg=re.sub(r"%[fFuUdDnNickvm]","",arg)
+            if arg:clean.append(arg)
+        if not clean:return
+        if app["terminal"]:
+            term=shutil.which("kitty") or shutil.which("xterm")
+            if not term:return
+            clean=[term,"-e"]+clean
+        record(app);subprocess.Popen(clean,cwd=str(Path.home()),start_new_session=True)
+    except Exception as exc:
+        if shutil.which("notify-send"):subprocess.run(["notify-send","DV OS","Could not launch "+app["name"]+": "+str(exc)])
+def app_list(apps,prompt):
+    if not apps:
+        if shutil.which("notify-send"):subprocess.run(["notify-send","DV OS",T["empty"]])
+        return
+    selected=choose(prompt,[x["label"] for x in apps])
+    if selected:
+        item=next((x for x in apps if x["label"]==selected),None)
+        if item:launch(item)
+def tools_menu():
+    try:raw=subprocess.run(["pacman","-Qg"],text=True,capture_output=True,timeout=10).stdout
+    except Exception:raw=""
+    groups={}
+    for line in raw.splitlines():
+        bits=line.split(None,1)
+        if len(bits)==2 and bits[0].startswith("blackarch"):groups.setdefault(bits[0],set()).add(bits[1].strip())
+    if not groups:
+        if shutil.which("notify-send"):subprocess.run(["notify-send","DV OS",T["no_tools"]])
+        return
+    group=choose(T["tools"],sorted(groups))
+    if not group:return
+    commands=[]
+    for package in sorted(groups[group]):
+        res=subprocess.run(["pacman","-Ql",package],text=True,capture_output=True)
+        for line in res.stdout.splitlines():
+            bits=line.split(None,1)
+            if len(bits)!=2:continue
+            path=bits[1].strip()
+            if path.startswith(("/usr/bin/","/usr/sbin/")) and os.path.isfile(path) and os.access(path,os.X_OK):
+                item=(Path(path).name+"  ·  "+package,path)
+                if item not in commands:commands.append(item)
+    commands.sort(key=lambda x:x[0].casefold())
+    if not commands:
+        if shutil.which("notify-send"):subprocess.run(["notify-send","DV OS",T["no_bins"]])
+        return
+    picked=choose(group,[x[0] for x in commands])
+    if picked:
+        binary=next((x[1] for x in commands if x[0]==picked),None)
+        terminal=shutil.which("kitty") or shutil.which("xterm")
+        if binary and terminal:subprocess.Popen([terminal,"-e",binary],start_new_session=True)
+def main():
+    apps=desktop_apps()
+    if "--tools" in sys.argv:tools_menu();return
+    actions=[T["search"],T["favs"],T["recent"],T["cats"],T["tools"],T["settings"]]
+    selected=choose(T["menu"],actions)
+    if selected==T["search"]:app_list(apps,T["search"])
+    elif selected==T["favs"]:
+        by={x["id"]:x for x in apps};app_list([by[x] for x in FAVOURITES if x in by],T["favs"])
+    elif selected==T["recent"]:
+        by={x["id"]:x for x in apps}
+        try:items=[by[x] for x in RECENT.read_text().splitlines() if x in by]
+        except OSError:items=[]
+        if items:app_list(items,T["recent"])
+        elif shutil.which("notify-send"):subprocess.run(["notify-send","DV OS",T["no_recent"]])
+    elif selected==T["cats"]:
+        cats=sorted({c for x in apps for c in x["categories"] if c})
+        cat=choose(T["cats"],cats)
+        if cat:app_list([x for x in apps if cat in x["categories"]],cat)
+    elif selected==T["tools"]:tools_menu()
+    elif selected==T["settings"]:
+        item=next((x for x in apps if x["id"]=="dv-settings.desktop"),None)
+        if item:launch(item)
+if __name__=="__main__":main()
