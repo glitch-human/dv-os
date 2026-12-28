@@ -17,11 +17,16 @@ button{border:1px solid var(--amber);background:var(--amber);color:#0a0e0a;paddi
 </style></head><body><main>
 <header><h1>DV OS / INSTALLER</h1><span class="muted">INSTALLER ENVIRONMENT</span></header>
 <section class="step active" id="s1"><h2>01 / Welcome</h2><p>Installer-only environment. The base DV OS desktop and core tools are installed from the package repository embedded in this ISO; internet is optional.</p><div class="notice">The selected target disk will be repartitioned and erased. Back up its contents.</div><div class="actions"><button onclick="show(2)">Begin</button></div></section>
-<section class="step" id="s2"><h2>02 / Language and keyboard</h2><div class="grid">
-<div><label>System locale</label><select id="locale"><option value="en_US.UTF-8">English (US)</option><option value="fi_FI.UTF-8">Suomi</option><option value="uk_UA.UTF-8">Українська</option></select></div>
-<div><label>Keyboard layout</label><select id="keymap"><option value="us">US</option><option value="fi">Finnish</option><option value="uk">Ukrainian</option><option value="de">German</option><option value="fr">French</option><option value="gb">UK</option></select></div>
-<div><label>Timezone</label><select id="timezone"><option value="Europe/Helsinki">Europe/Helsinki</option><option value="Europe/Kyiv">Europe/Kyiv</option><option value="Europe/Berlin">Europe/Berlin</option><option value="Europe/London">Europe/London</option><option value="UTC">UTC</option></select></div>
-<div><label>Hostname</label><input id="hostname" value="dv-node" maxlength="63"></div></div><div class="actions"><button class="secondary" onclick="show(1)">Back</button><button onclick="loadDisks();show(3)">Continue</button></div></section>
+<section class="step" id="s2"><h2>02 / Language, keyboard and regional settings</h2>
+<p>Options are discovered from the language, keyboard and timezone databases bundled in this ISO. The lists include all UTF-8 locales, installed keymaps and timezone names available to this installer.</p>
+<div id="options-status" class="muted" role="status" aria-live="polite">Loading language, keyboard and timezone catalogues…</div>
+<div class="grid">
+<div><label for="locale-filter">System language / locale — search all supported UTF-8 locales</label><input id="locale-filter" type="search" placeholder="Search language, country or locale code" oninput="filterInstallerOptions('locale','locale-filter')"><select id="locale" disabled><option value="">Loading locales…</option></select></div>
+<div><label for="keymap-filter">Keyboard layout / variant — search all installed keymaps</label><input id="keymap-filter" type="search" placeholder="Search layout, variant or keymap path" oninput="filterInstallerOptions('keymap','keymap-filter')"><select id="keymap" disabled><option value="">Loading keyboard layouts…</option></select></div>
+<div><label for="timezone-filter">Timezone — search the complete tzdata database</label><input id="timezone-filter" type="search" placeholder="Search region or timezone, e.g. Europe/Helsinki" oninput="filterInstallerOptions('timezone','timezone-filter')"><select id="timezone" disabled><option value="">Loading timezones…</option></select></div>
+<div><label>Hostname</label><input id="hostname" value="dv-node" maxlength="63"></div>
+</div><div class="error" id="options-error"></div>
+<div class="actions"><button class="secondary" onclick="show(1)">Back</button><button id="options-continue" onclick="languageNext()" disabled>Continue</button></div></section>
 <section class="step" id="s3"><h2>03 / Installation disk</h2><p>For safety, this test build only permits removable USB target drives. The installer USB, mounted disks, read-only disks and fixed internal disks are blocked.</p><div id="disks">Detecting storage…</div><label>Partitioning method</label><select id="partition-mode" onchange="togglePartitionMode()"><option value="auto">Automatic — erase and use the whole USB</option><option value="manual">Manual — use cfdisk to create/select partitions</option></select><div id="manual-partitions" style="display:none;border:1px solid var(--line);padding:12px;margin-top:12px"><p>Manual mode requires UEFI and a GPT partition table. In cfdisk, create an EFI System partition (at least 512 MiB) and a Linux filesystem root partition (at least 8 GiB). The installer formats only the two partitions you assign below; other partitions are left untouched.</p><button class="secondary" type="button" onclick="openPartitionEditor()">Open manual partition editor (cfdisk)</button><button class="secondary" type="button" onclick="loadPartitions()">Refresh partitions</button><div class="grid"><div><label>EFI System partition</label><select id="efi-partition"><option value="">Refresh after creating partitions</option></select></div><div><label>Root partition (/)</label><select id="root-partition"><option value="">Refresh after creating partitions</option></select></div></div></div><label>Destructive confirmation</label><input id="confirm" name="disk-confirmation" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type ERASE /dev/DEVICE"><div class="error" id="disk-error"></div><div class="actions"><button class="secondary" onclick="show(2)">Back</button><button onclick="diskNext()">Continue</button></div></section>
 <section class="step" id="s4"><h2>04 / Disk encryption</h2><p>LUKS2 encrypts the root filesystem. The EFI boot partition remains unencrypted for firmware access.</p><label class="check"><input type="checkbox" id="encrypt" checked onchange="toggleEncryption()"> Enable LUKS2 root encryption</label><div id="crypt-fields"><label>Passphrase (12 characters minimum)</label><input type="password" id="luks1" name="luks-passphrase" autocomplete="new-password"><label>Confirm passphrase</label><input type="password" id="luks2" name="luks-passphrase-confirm" autocomplete="new-password"></div><div class="error" id="crypt-error"></div><div class="actions"><button class="secondary" onclick="show(3)">Back</button><button onclick="encryptionNext()">Continue</button></div></section>
 <section class="step" id="s5"><h2>05 / Accounts</h2><div class="grid"><div><label>Root password (12+ characters)</label><input type="password" id="root1" name="root-password" autocomplete="new-password"></div><div><label>Confirm root password</label><input type="password" id="root2" name="root-password-confirm" autocomplete="new-password"></div><div><label>Username</label><input id="username" name="dv-account-name" value="dvuser" autocomplete="off" autocapitalize="none" spellcheck="false"></div><div><label>User password (12+ characters)</label><input type="password" id="user1" name="user-password" autocomplete="new-password"></div><div><label>Confirm user password</label><input type="password" id="user2" name="user-password-confirm" autocomplete="new-password"></div></div><div class="error" id="account-error"></div><div class="actions"><button class="secondary" onclick="show(4)">Back</button><button onclick="accountsNext()">Continue</button></div></section>
@@ -29,11 +34,48 @@ button{border:1px solid var(--amber);background:var(--amber);color:#0a0e0a;paddi
 <section class="step" id="s7"><h2>07 / Installing</h2><p id="status">Preparing…</p><div class="track"><div class="fill" id="fill"></div></div><div class="muted" id="step-label"></div><div id="log"></div><div class="error" id="install-error"></div></section>
 <section class="step" id="s8"><h2>08 / Installation complete</h2><p>Installation engine completed its final checks. Remove the USB installer and boot from the installed disk.</p><div class="actions"><button onclick="reboot()">Reboot</button></div></section>
 <script>
-var TOKEN="__DV_INSTALL_TOKEN__",selected=null,diskList=[],poller=null;
+var TOKEN="__DV_INSTALL_TOKEN__",selected=null,diskList=[],poller=null,installerOptionsLoaded=false;
 function $(id){return document.getElementById(id)}function show(n){document.querySelectorAll(".step").forEach(function(x){x.classList.remove("active")});$("s"+n).classList.add("active")}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function error(id,msg){$(id).textContent=msg;$(id).style.display="block"}function clearError(id){$(id).textContent="";$(id).style.display="none"}
 function fmt(n){return n?(n/1073741824).toFixed(1)+" GiB":"?"}
+function populateInstallerSelect(id,items,selected){
+ var select=$(id);select.replaceChildren();
+ (items||[]).forEach(function(item){var option=document.createElement("option");option.value=item.value;option.textContent=item.label||item.value;select.appendChild(option)});
+ select.disabled=!(items&&items.length);
+ if(selected)select.value=selected;
+}
+function filterInstallerOptions(selectId,filterId){
+ var query=$(filterId).value.trim().toLocaleLowerCase();
+ Array.from($(selectId).options).forEach(function(option){
+  option.hidden=!!query&&!(option.textContent.toLocaleLowerCase().includes(query)||option.value.toLocaleLowerCase().includes(query));
+ });
+}
+async function loadInstallerOptions(){
+ $("options-continue").disabled=true;
+ try{
+  var response=await fetch("/api/options",{cache:"no-store"});
+  var data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Could not load the installer option catalogues");
+  populateInstallerSelect("locale",data.locales,data.defaults&&data.defaults.locale);
+  populateInstallerSelect("keymap",data.keymaps,data.defaults&&data.defaults.keymap);
+  populateInstallerSelect("timezone",(data.timezones||[]).map(function(x){return {value:x,label:x}}),data.defaults&&data.defaults.timezone);
+  if(!data.locales.length||!data.keymaps.length||!data.timezones.length)throw new Error("One or more catalogues are empty. This ISO is missing glibc locale, kbd keymap or tzdata files.");
+  installerOptionsLoaded=true;
+  $("options-status").textContent=data.locales.length+" UTF-8 locales · "+data.keymaps.length+" keyboard layouts and variants · "+data.timezones.length+" timezone names available offline.";
+  $("options-continue").disabled=false;
+ }catch(e){
+  installerOptionsLoaded=false;
+  $("options-status").textContent="Unable to load regional settings from this ISO.";
+  error("options-error",String(e));
+ }
+}
+function languageNext(){
+ clearError("options-error");
+ if(!installerOptionsLoaded){error("options-error","Wait until the installer has loaded its language, keyboard and timezone catalogues.");return}
+ if(!$("locale").value||!$("keymap").value||!$("timezone").value){error("options-error","Select a language, keyboard layout and timezone.");return}
+ loadDisks();show(3);
+}
 function toggleEncryption(){$("crypt-fields").style.display=$("encrypt").checked?"block":"none"}
 async function loadDisks(){try{var r=await fetch("/api/disks",{cache:"no-store"}),d=await r.json();diskList=d.disks||[];$("disks").innerHTML=diskList.map(function(x){var disabled=x.excluded;return '<div class="disk '+(disabled?"disabled ":"")+(selected&&selected.path===x.path?"selected":"")+'" data-path="'+esc(x.path)+'"><input type="radio" name="disk" '+(disabled?"disabled":"")+'><div><strong>'+esc(x.path)+'</strong><div class="muted">'+esc(x.model||"Unknown")+" · "+fmt(x.size)+" · "+esc(x.transport||"unknown bus")+'</div>'+(disabled?'<div class="muted">'+esc(x.reason)+'</div>':"")+'</div></div>'}).join("")||"No disks detected.";document.querySelectorAll(".disk:not(.disabled)").forEach(function(el){el.onclick=function(){selectDisk(el)}})}catch(e){error("disk-error","Disk detection failed: "+e)}}
 function selectDisk(el){selected=diskList.find(function(x){return x.path===el.dataset.path});$("confirm").value="";document.querySelectorAll(".disk").forEach(function(x){x.classList.remove("selected")});el.classList.add("selected");el.querySelector("input").checked=true;$("confirm").placeholder="Type ERASE "+selected.path;if($("partition-mode").value==="manual")loadPartitions()}
@@ -46,4 +88,5 @@ function accountsNext(){clearError("account-error");var u=$("username").value.tr
 async function startInstall(){clearError("start-error");if(!selected||$("confirm").value.trim()!=="ERASE "+selected.path){error("start-error","Disk confirmation is missing.");return}var config={partition_mode:$("partition-mode").value,efi_partition:$("efi-partition").value,root_partition:$("root-partition").value,disk:selected.path,disk_identity:{size:selected.size,model:selected.model||"",serial:selected.serial||""},confirm_text:$("confirm").value.trim(),encryption:$("encrypt").checked,luks_pass:$("encrypt").checked?$("luks1").value:null,root_pass:$("root1").value,username:$("username").value.trim(),user_pass:$("user1").value,locale:$("locale").value,keymap:$("keymap").value,timezone:$("timezone").value,hostname:$("hostname").value.trim()};$("install-btn").disabled=true;try{var r=await fetch("/api/install",{method:"POST",headers:{"Content-Type":"application/json","X-DV-Installer-Token":TOKEN},body:JSON.stringify(config)});var d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to start");$("luks1").value=$("luks2").value=$("root1").value=$("root2").value=$("user1").value=$("user2").value="";show(7);poller=setInterval(progress,1000);await progress()}catch(e){error("start-error",String(e));$("install-btn").disabled=false}}
 async function progress(){try{var r=await fetch("/api/progress",{cache:"no-store"}),d=await r.json();$("status").textContent=d.error?"Installation failed":(d.step_name||"Installing")+" — "+(d.percent||0)+"%";$("step-label").textContent="Step "+(d.step||0)+" · "+(d.step_name||"");$("fill").style.width=Math.min(100,Math.max(0,((Math.max(1,d.step)-1)*10)+(d.percent||0)/10))+"%";$("log").textContent=(d.log||[]).join("\n");$("log").scrollTop=$("log").scrollHeight;if(d.error){clearInterval(poller);error("install-error",d.error)}if(d.done&&!d.error){clearInterval(poller);$("fill").style.width="100%";show(8)}}catch(e){console.error(e)}}
 async function reboot(){await fetch("/api/reboot",{method:"POST",headers:{"X-DV-Installer-Token":TOKEN}});$("status").textContent="Reboot requested"}
+loadInstallerOptions();
 </script></main></body></html>
