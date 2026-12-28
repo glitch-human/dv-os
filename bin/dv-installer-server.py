@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Local privileged API for the DV OS installer kiosk."""
-import http.server, json, os, secrets, subprocess, sys, threading, time
+import http.server, json, os, re, secrets, subprocess, sys, threading, time
 from urllib.parse import urlsplit, parse_qs
 from pathlib import Path
 
@@ -70,7 +70,7 @@ def locale_options():
                     if line.strip()=="LC_IDENTIFICATION": inside=True; continue
                     if inside and line.strip()=="END LC_IDENTIFICATION": break
                     if inside:
-                        m=__import__("re").match(r'^\\s*(language|territory)\\s+"(.*?)"',line)
+                        m=re.match(r'^\s*(language|territory)\s+"(.*?)"',line)
                         if m:
                             if m.group(1)=="language": language=m.group(2)
                             else: territory=m.group(2)
@@ -141,10 +141,11 @@ def installer_options():
             if line.startswith("KEYMAP="): current_keymap=line.split("=",1)[1].strip()
     except OSError: pass
     current_timezone=""
+    zoneinfo_root=Path("/usr/share/zoneinfo")
     try:
         localtime=Path("/etc/localtime")
         resolved=Path(os.path.realpath(localtime))
-        current_timezone=resolved.relative_to(root).as_posix()
+        current_timezone=resolved.relative_to(zoneinfo_root).as_posix()
     except (OSError,ValueError,NameError):
         pass
     return {
