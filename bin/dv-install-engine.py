@@ -146,7 +146,7 @@ def supported_xkb():
 def supported_timezones():
     root="/usr/share/zoneinfo"
     excluded={"zone.tab","zone1970.tab","iso3166.tab","leap-seconds.list",
-              "leapseconds","tzdata.zi","localtime","posixrules","Factory"}
+              "leapseconds","tzdata.zi","+VERSION","localtime","posixrules","Factory"}
     result=set()
     if os.path.isdir(root):
         for current,dirs,files in os.walk(root,followlinks=False):
