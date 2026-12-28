@@ -92,7 +92,26 @@ pacman --config /etc/pacman.conf --dbpath "$PACMAN_DB" \
 shopt -s nullglob
 PKGS=( "$CACHE"/*.pkg.tar.zst "$CACHE"/*.pkg.tar.xz )
 (("${#PKGS[@]}" > 0))
-repo-add "$REPO/dv-os.db.tar.gz" "${PKGS[@]}"
+
+# repo-add writes repository metadata; it does NOT copy the package archives.
+# Copy every downloaded archive into the repository directory first, otherwise
+# pacman sees package records but file:// lookups fail during offline install.
+for package in "${PKGS[@]}"; do
+  install -m 0644 "$package" "$REPO/"
+done
+REPO_PKGS=( "$REPO"/*.pkg.tar.zst "$REPO"/*.pkg.tar.xz )
+[[ "${#REPO_PKGS[@]}" -eq "${#PKGS[@]}" ]] || {
+  echo "Offline repository archive count does not match downloaded package count." >&2
+  exit 1
+}
+repo-add "$REPO/dv-os.db.tar.gz" "${REPO_PKGS[@]}"
+for package in "${PKGS[@]}"; do
+  filename="$(basename "$package")"
+  [[ -s "$REPO/$filename" ]] || {
+    echo "Offline repository is missing package archive: $filename" >&2
+    exit 1
+  }
+done
 
 ROOT="$PROFILE/airootfs"
 mkdir -p "$ROOT/opt/dv-os/repo" "$ROOT/etc/dv-os"
