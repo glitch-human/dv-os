@@ -87,6 +87,54 @@ def validate_disk(disk):
         raise ValueError("Target disk or one of its partitions is mounted")
     return node
 
+def supported_locales():
+    path="/usr/share/i18n/SUPPORTED"
+    result=set()
+    if os.path.isfile(path):
+        with open(path,encoding="utf-8",errors="replace") as source:
+            for raw in source:
+                fields=raw.strip().split()
+                if len(fields)>=2 and fields[1].upper()=="UTF-8":
+                    result.add(fields[0])
+    if not result and os.path.isfile("/etc/locale.gen"):
+        with open("/etc/locale.gen",encoding="utf-8",errors="replace") as source:
+            for raw in source:
+                fields=raw.lstrip("# ").strip().split()
+                if len(fields)>=2 and fields[1].upper()=="UTF-8":
+                    result.add(fields[0])
+    return result
+
+def supported_keymaps():
+    root="/usr/share/kbd/keymaps"
+    result=set()
+    suffixes=(".map.gz",".map.xz",".map.bz2",".map")
+    if os.path.isdir(root):
+        for current,dirs,files in os.walk(root,followlinks=False):
+            for filename in files:
+                suffix=next((x for x in suffixes if filename.endswith(x)),None)
+                if suffix:
+                    full=os.path.join(current,filename)
+                    if os.path.isfile(full):
+                        result.add(os.path.relpath(full,root)[:-len(suffix)])
+    return result
+
+def supported_timezones():
+    root="/usr/share/zoneinfo"
+    excluded={"zone.tab","zone1970.tab","iso3166.tab","leap-seconds.list",
+              "leapseconds","tzdata.zi","localtime","posixrules","Factory"}
+    result=set()
+    if os.path.isdir(root):
+        for current,dirs,files in os.walk(root,followlinks=False):
+            dirs[:]=[d for d in dirs if d not in ("posix","right")]
+            for filename in files:
+                relative=os.path.relpath(os.path.join(current,filename),root).replace(os.sep,"/")
+                if relative in excluded or filename.startswith("."):
+                    continue
+                candidate=os.path.join(root,relative)
+                if os.path.isfile(candidate):
+                    result.add(relative)
+    return result
+
 def validate_manual_partition(disk_node, partition, role):
     if not isinstance(partition, str) or not re.fullmatch(r"/dev/[A-Za-z0-9._+-]+", partition):
         raise ValueError(f"Invalid {role} partition path")
@@ -132,14 +180,14 @@ def install(cfg):
         raise RuntimeError("Offline package repository is missing from this ISO")
 
     locale = cfg.get("locale")
-    if locale not in ("en_US.UTF-8","fi_FI.UTF-8","uk_UA.UTF-8"):
-        raise ValueError("Unsupported locale")
+    if not isinstance(locale,str) or locale not in supported_locales():
+        raise ValueError("The selected locale is not supported by this ISO's glibc data")
     keymap = cfg.get("keymap")
-    if keymap not in ("us","fi","uk","de","fr","gb"):
-        raise ValueError("Unsupported keyboard layout")
+    if not isinstance(keymap,str) or keymap not in supported_keymaps():
+        raise ValueError("The selected keyboard map is not included in this ISO")
     timezone = cfg.get("timezone")
-    if not re.fullmatch(r"[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*",timezone or ""):
-        raise ValueError("Invalid timezone")
+    if not isinstance(timezone,str) or timezone not in supported_timezones():
+        raise ValueError("The selected timezone is not included in this ISO's tzdata")
     hostname = cfg.get("hostname","dv-node")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}",hostname):
         raise ValueError("Invalid hostname")
@@ -222,7 +270,22 @@ def install(cfg):
     fstab=subprocess.check_output(["genfstab","-U",MOUNT],text=True)
     with open(MOUNT+"/etc/fstab","w",encoding="utf-8") as f: f.write(fstab)
     with open(MOUNT+"/etc/hostname","w",encoding="utf-8") as f: f.write(hostname+"\n")
-    with open(MOUNT+"/etc/locale.gen","a",encoding="utf-8") as f: f.write("\n"+locale+" UTF-8\n")
+    locale_gen_path=MOUNT+"/etc/locale.gen"
+    try:
+        with open(locale_gen_path,encoding="utf-8") as f:
+            locale_lines=f.read().splitlines()
+    except FileNotFoundError:
+        locale_lines=[]
+    locale_line=locale+" UTF-8"
+    found=False
+    for index,line in enumerate(locale_lines):
+        if line.lstrip("# ").strip().split()[:1]==[locale]:
+            locale_lines[index]=locale_line
+            found=True
+    if not found:
+        locale_lines.append(locale_line)
+    with open(locale_gen_path,"w",encoding="utf-8") as f:
+        f.write("\n".join(locale_lines)+"\n")
     with open(MOUNT+"/etc/locale.conf","w",encoding="utf-8") as f: f.write("LANG="+locale+"\n")
     with open(MOUNT+"/etc/vconsole.conf","w",encoding="utf-8") as f: f.write("KEYMAP="+keymap+"\n")
     zoneinfo=MOUNT+"/usr/share/zoneinfo/"+timezone
