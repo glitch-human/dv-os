@@ -1,7 +1,27 @@
 #!/bin/bash
-tint2 -c "$HOME/.config/tint2/tint2rc" &
-pcmanfm --desktop &
-(sleep 3
- if [ -d /run/archiso/bootmnt ]; then
-   /usr/local/bin/dv-install-gui &
- fi) &
+# PROJECT DV desktop session startup.
+set +e
+mkdir -p "$HOME/.cache/dv-os"
+LOG="$HOME/.cache/dv-os/session.log"
+touch "$LOG"; chmod 600 "$LOG"
+export XDG_CURRENT_DESKTOP="DV"
+export DESKTOP_SESSION="dv-os"
+export XDG_SESSION_DESKTOP="dv-os"
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP DESKTOP_SESSION >/dev/null 2>&1
+fi
+start_once() {
+  name="$1"; shift
+  if ! pgrep -u "$UID" -x "$name" >/dev/null 2>&1; then "$@" >>"$LOG" 2>&1 & fi
+}
+start_once xfsettingsd xfsettingsd --daemon
+start_once polkit-gnome-authentication-agent-1 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+start_once nm-applet nm-applet --indicator
+start_once pasystray pasystray
+start_once xfce4-power-manager xfce4-power-manager --daemon
+start_once xfce4-notifyd /usr/lib/xfce4/notifyd/xfce4-notifyd
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --user start pipewire.socket pipewire-pulse.socket wireplumber.service >>"$LOG" 2>&1
+fi
+start_once pcmanfm pcmanfm --desktop
+start_once tint2 tint2 -c "$HOME/.config/tint2/tint2rc"
