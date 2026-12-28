@@ -440,11 +440,18 @@ GETTY
 cat > "$ROOT/etc/systemd/system/dv-installer.service" <<'SERVICE'
 [Unit]
 Description=DV OS Installer API
-After=network.target
+After=local-fs.target
+Wants=local-fs.target
+StartLimitIntervalSec=0
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/dv-installer-server.py
+WorkingDirectory=/opt/dv-installer
+ExecStart=/usr/bin/python3 /usr/local/bin/dv-installer-server.py
 Restart=on-failure
+RestartSec=2
+Environment=PYTHONUNBUFFERED=1
+StandardOutput=journal
+StandardError=journal
 [Install]
 WantedBy=multi-user.target
 SERVICE
