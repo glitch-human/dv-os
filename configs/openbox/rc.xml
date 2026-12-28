@@ -3,7 +3,7 @@
   <resistance><strength>10</strength><screen_edge_strength>20</screen_edge_strength></resistance>
   <focus><focusNew>yes</focusNew><followMouse>no</followMouse><focusLast>yes</focusLast><underMouse>yes</underMouse><focusDelay>150</focusDelay><raiseOnFocus>yes</raiseOnFocus></focus>
   <placement><policy>Smart</policy><center>yes</center></placement>
-  <theme><name>Default</name><titleLayout>NLIMC</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
+  <theme><name>Onyx-Citrus</name><titleLayout>NLIMC</titleLayout><keepBorder>yes</keepBorder><animateIconify>no</animateIconify>
     <font place="ActiveWindow"><name>JetBrains Mono</name><size>9</size><weight>bold</weight></font>
     <font place="InactiveWindow"><name>JetBrains Mono</name><size>9</size></font>
   </theme>
